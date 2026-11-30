@@ -104,20 +104,22 @@ Skrip installer akan secara otomatis:
 
 Setelah server terpasang, Anda membutuhkan file image OS klien (`/srv/ltsp/images/lab-master-apps.img`). Anda dapat memilih **salah satu dari 2 cara**:
 
-### Pilihan A: Bangun Image dari Nol (*Build from Scratch*)
+### Pilihan A: Unduh Image Siap Pakai langsung dari GitHub Releases (Direkomendasikan ⭐)
+Image OS klien lengkap (~5.6 GB, Ubuntu 24.04 LXQt + ExamBrowser + Scratch 3 + Godot + Blender + LibreOffice + Lock Screen) sudah dilampirkan langsung di halaman **[GitHub Releases v1.0.0](https://github.com/gulbudin/musakarta-diskless-lab/releases/tag/v1.0.0)**.
+
+Cukup jalankan perintah ini di server (otomatis mengunduh 4 part, menggabungkan, memverifikasi SHA256, dan memasang kernel & initrd):
+```bash
+cd /opt/musakarta-diskless-lab
+sudo bash client-image/download-image.sh --auto
+```
+
+### Pilihan B: Bangun Image dari Nol (*Build from Scratch*)
 Jika Anda ingin membangun sistem operasi klien sendiri dari nol:
 ```bash
 cd /opt/musakarta-diskless-lab
 sudo bash client-image/build-client-image.sh
 ```
 Skrip ini akan mengunduh sistem dasar Ubuntu 24.04 via `debootstrap`, menginstal lingkungan desktop LXQt, paket software belajar (Chrome, Scratch, Blender, LibreOffice, GIMP, VLC, lockscreen), dan mengompresinya secara otomatis ke format **SquashFS LZ4**.
-
-### Pilihan B: Unduh Image Siap Pakai (*Pre-Built Image*)
-Jika Anda sudah memiliki file image hasil backup (~5.6 GB) di Google Drive atau flashdisk:
-```bash
-cd /opt/musakarta-diskless-lab
-sudo bash client-image/download-image.sh
-```
 
 ---
 
