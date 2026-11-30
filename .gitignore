@@ -1,0 +1,25 @@
+# Diskless Images & Archives
+*.img
+*.img.bak
+*.iso
+*.tar.gz
+*.qcow2
+
+# Composer & Node
+web-panel/vendor/
+web-panel/node_modules/
+
+# Laravel Storage & Cache
+web-panel/storage/framework/cache/*
+web-panel/storage/framework/sessions/*
+web-panel/storage/framework/views/*
+web-panel/storage/logs/*.log
+web-panel/public/storage
+web-panel/public/hot
+web-panel/bootstrap/cache/*.php
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

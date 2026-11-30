@@ -1,0 +1,2 @@
+/srv/ltsp *(ro,async,no_subtree_check,no_root_squash,insecure,crossmnt)
+/srv/tftp/ltsp *(ro,async,no_subtree_check,no_root_squash,insecure,crossmnt)

@@ -1,0 +1,3 @@
+#!ipxe
+isset ${proxydhcp/dhcp-server} && set bootserver ${proxydhcp/dhcp-server} || set bootserver ${next-server}
+chain http://${bootserver}:8080/ltsp/ltsp.ipxe

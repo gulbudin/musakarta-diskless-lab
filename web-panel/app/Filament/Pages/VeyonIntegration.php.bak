@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use BackedEnum;
+use UnitEnum;
+
+class VeyonIntegration extends Page
+{
+    protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-video-camera';
+    protected static string | UnitEnum | null $navigationGroup = 'Manajemen Lab';
+    protected static ?string $navigationLabel = 'Integrasi Veyon';
+    protected static ?int $navigationSort = 4;
+    protected static ?string $title = 'Integrasi Veyon Classroom Management';
+    protected string $view = 'filament.pages.veyon-integration';
+
+    public function getVeyonStatus(): array
+    {
+        $hasMaster = file_exists('/usr/bin/veyon-master');
+        $hasPrivKey = file_exists('/etc/veyon/keys/private/musakarta/key');
+        $hasPubKey = file_exists('/etc/veyon/keys/public/musakarta/key');
+        $netObjects = @shell_exec('veyon-cli networkobjects list 2>&1') ?? '';
+
+        return [
+            'hasMaster' => $hasMaster,
+            'keyName' => 'musakarta',
+            'hasPrivKey' => $hasPrivKey,
+            'hasPubKey' => $hasPubKey,
+            'port' => 11100,
+            'networkObjects' => $netObjects,
+        ];
+    }
+
+    public function syncComputers(): void
+    {
+        $overview = new LabOverview();
+        $clients = $overview->getClients();
+        $count = 0;
+
+        foreach ($clients as $c) {
+            if (!empty($c['ip']) && !empty($c['mac']) && $c['mac'] !== 'DISKLESS') {
+                $name = escapeshellarg($c['name']);
+                $ip = escapeshellarg($c['ip']);
+                $mac = escapeshellarg(strtolower($c['mac']));
+                @shell_exec("veyon-cli networkobjects add computer {$name} {$ip} {$mac} 'Lab Komputer' 2>/dev/null || true");
+                $count++;
+            }
+        }
+
+        Notification::make()
+            ->title("Sinkronisasi Veyon Berhasil")
+            ->body("{$count} komputer terdaftar di ruangan 'Lab Komputer'")
+            ->success()
+            ->send();
+    }
+}

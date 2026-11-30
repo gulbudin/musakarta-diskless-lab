@@ -1,0 +1,81 @@
+<x-filament-panels::page>
+    @php
+        $status = $this->getVeyonStatus();
+    @endphp
+
+    <div class="space-y-6">
+        <x-filament::section>
+            <x-slot name="heading">
+                Status Layanan Veyon Server & Klien
+            </x-slot>
+            <x-slot name="description">
+                Veyon memungkinkan guru memantau layar semua siswa secara real-time, mengunci layar, dan remote control.
+            </x-slot>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                    <p class="text-xs uppercase font-bold text-gray-500 mb-1">Veyon Master Server</p>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full {{ $status['hasMaster'] ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
+                        <span class="text-base font-bold text-gray-900 dark:text-white">
+                            {{ $status['hasMaster'] ? 'Terpasang & Siap' : 'Belum Terpasang' }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">Dijalankan oleh guru/proktor dari server</p>
+                </div>
+
+                <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                    <p class="text-xs uppercase font-bold text-gray-500 mb-1">Pasangan Kunci Otentikasi</p>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full {{ ($status['hasPrivKey'] && $status['hasPubKey']) ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
+                        <span class="text-base font-bold text-gray-900 dark:text-white">
+                            {{ $status['keyName'] }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">Private: {{ $status['hasPrivKey'] ? 'OK' : 'Missing' }} · Public: {{ $status['hasPubKey'] ? 'OK' : 'Missing' }}</p>
+                </div>
+
+                <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                    <p class="text-xs uppercase font-bold text-gray-500 mb-1">Port Layanan Klien</p>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span class="text-base font-bold text-gray-900 dark:text-white font-mono">
+                            TCP {{ $status['port'] }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">Otomatis aktif di seluruh klien PXE</p>
+                </div>
+            </div>
+        </x-filament::section>
+
+        <x-filament::section>
+            <x-slot name="heading">
+                Ruangan & Komputer Terdaftar di Veyon
+            </x-slot>
+            <x-slot name="description">
+                Daftar PC yang telah dipetakan ke dalam Veyon Master agar otomatis muncul di grid kelas guru.
+            </x-slot>
+
+            <div class="mb-4">
+                <x-filament::button wire:click="syncComputers" color="primary" icon="heroicon-o-arrow-path">
+                    Sinkronkan Semua Klien ke Veyon
+                </x-filament::button>
+            </div>
+
+            <div class="p-4 bg-gray-950 rounded-xl border border-gray-800 font-mono text-xs text-emerald-400 overflow-x-auto whitespace-pre">
+{{ $status['networkObjects'] ?: 'Belum ada ruangan yang dikonfigurasi.' }}
+            </div>
+        </x-filament::section>
+
+        <x-filament::section>
+            <x-slot name="heading">
+                Panduan Penggunaan Veyon Master Guru
+            </x-slot>
+            <div class="text-sm text-gray-600 dark:text-gray-300 space-y-2">
+                <p>1. Di server fisik <strong>11.11.11.188</strong>, buka terminal atau menu aplikasi dan pilih <strong>Veyon Master</strong>.</p>
+                <p>2. Centang ruangan <strong>Lab Komputer</strong> di panel sebelah kiri.</p>
+                <p>3. Seluruh PC klien lab yang sedang menyala akan otomatis muncul layarnya secara live tanpa perlu login manual.</p>
+            </div>
+        </x-filament::section>
+    </div>
+</x-filament-panels::page>

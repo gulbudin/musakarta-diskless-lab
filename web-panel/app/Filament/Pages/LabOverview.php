@@ -1,0 +1,411 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
+use Filament\Pages\Dashboard;
+use Illuminate\Support\Facades\Http;
+use BackedEnum;
+use UnitEnum;
+
+class LabOverview extends Dashboard
+{
+    protected static string | UnitEnum | null $navigationGroup = 'Pemantauan';
+    protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-home';
+    protected static ?string $navigationLabel = 'Dashboard Lab';
+    protected static ?int $navigationSort = 1;
+
+    protected string $view = 'filament.pages.lab-overview';
+
+    public function getTitle(): string
+    {
+        return 'Kontrol & Monitoring Lab Diskless';
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'Dashboard Lab';
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('wakeAll')
+                ->label('Nyalakan Semua PC (WOL)')
+                ->icon('heroicon-o-bolt')
+                ->color('info')
+                ->action(fn () => $this->wakeAll()),
+
+            Action::make('lockAll')
+                ->label('Kunci Semua Layar')
+                ->icon('heroicon-o-lock-closed')
+                ->color('warning')
+                ->requiresConfirmation()
+                ->modalHeading('Kunci Seluruh Layar PC Klien?')
+                ->modalDescription('Layar seluruh PC siswa yang sedang aktif akan dikunci dengan tampilan instruksi pengawas lab.')
+                ->action(fn () => $this->lockAll()),
+
+            Action::make('unlockAll')
+                ->label('Buka Kunci Semua')
+                ->icon('heroicon-o-lock-open')
+                ->color('success')
+                ->action(fn () => $this->unlockAll()),
+
+            Action::make('openMycbtAll')
+                ->label('Luncurkan MyCBT')
+                ->icon('heroicon-o-academic-cap')
+                ->color('primary')
+                ->action(fn () => $this->openMycbtAll()),
+
+            Action::make('openSpmbAll')
+                ->label('Luncurkan SPMB')
+                ->icon('heroicon-o-arrow-right-circle')
+                ->color('success')
+                ->action(fn () => $this->openSpmbAll()),
+
+            Action::make('closeAll')
+                ->label('Tutup ExamBro (Semua)')
+                ->icon('heroicon-o-x-circle')
+                ->color('gray')
+                ->action(fn () => $this->closeExambroAll()),
+
+            Action::make('shutdownAll')
+                ->label('Matikan Semua PC')
+                ->icon('heroicon-o-power')
+                ->color('danger')
+                ->requiresConfirmation()
+                ->modalHeading('Matikan Seluruh PC Klien Lab?')
+                ->modalDescription('Perintah shutdown akan dikirim ke seluruh PC siswa yang sedang menyala.')
+                ->action(fn () => $this->shutdownAll()),
+        ];
+    }
+
+    public function getClients(): array
+    {
+        $clients = [];
+        $ips = [];
+
+        // 1. Check NFS mounts
+        if (file_exists('/var/lib/nfs/rmtab')) {
+            $rmtab = file('/var/lib/nfs/rmtab', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            foreach ($rmtab as $line) {
+                if (preg_match('/^(\d+\.\d+\.\d+\.\d+):/', trim($line), $m)) {
+                    $ip = $m[1];
+                    if ($ip !== '11.11.11.188' && $ip !== '11.11.11.182' && $ip !== '11.11.11.1') {
+                        $ips[$ip] = 'DISKLESS';
+                    }
+                }
+            }
+        }
+
+        // 2. Check showmount fallback
+        $showmount = @shell_exec('showmount -a 2>/dev/null');
+        if ($showmount) {
+            foreach (explode("\n", $showmount) as $line) {
+                if (preg_match('/(\d+\.\d+\.\d+\.\d+):/', $line, $m)) {
+                    $ip = $m[1];
+                    if ($ip !== '11.11.11.188' && $ip !== '11.11.11.182' && $ip !== '11.11.11.1') {
+                        $ips[$ip] = 'DISKLESS';
+                    }
+                }
+            }
+        }
+
+        // 3. Match MAC from ARP table & discover all lab clients
+        $arpMacs = [];
+        if (file_exists('/proc/net/arp')) {
+            $lines = file('/proc/net/arp', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            foreach (array_slice($lines, 1) as $line) {
+                $parts = preg_split('/\s+/', trim($line));
+                if (isset($parts[0], $parts[3]) && $parts[3] !== '00:00:00:00:00:00') {
+                    $arpMacs[$parts[0]] = strtoupper($parts[3]);
+                }
+            }
+        }
+
+        // Merge all detected lab clients from ARP table
+        foreach ($arpMacs as $ip => $mac) {
+            if (str_starts_with($ip, '11.11.11.') && 
+                $ip !== '11.11.11.1' && 
+                $ip !== '11.11.11.188' && 
+                $ip !== '11.11.11.182' && 
+                $ip !== '11.11.11.255') {
+                if (!isset($ips[$ip]) || $ips[$ip] === 'DISKLESS') {
+                    $ips[$ip] = $mac;
+                }
+            }
+        }
+
+        // Sort IPs numerically
+        uksort($ips, 'strnatcmp');
+
+        $counter = 1;
+        foreach ($ips as $ip => $fallbackMac) {
+            $online = false;
+            $app = 'Standby / Offline';
+            $hostname = sprintf('PC-%02d', $counter);
+            $mac = $arpMacs[$ip] ?? ($fallbackMac !== 'DISKLESS' ? $fallbackMac : '-');
+
+            try {
+                $resp = Http::timeout(0.3)->get("http://{$ip}:9898/status");
+                if ($resp->successful()) {
+                    $online = true;
+                    $data = $resp->json();
+                    $app = $data['app'] ?? 'Desktop Aktif';
+                    if (!empty($data['hostname'])) {
+                        $hostname = strtoupper($data['hostname']);
+                    }
+                }
+            } catch (\Exception $e) {}
+
+            $clients[] = [
+                'name' => $hostname,
+                'ip' => $ip,
+                'mac' => $mac,
+                'online' => $online,
+                'app' => $app,
+            ];
+            $counter++;
+        }
+
+        return $clients;
+    }
+
+    public function getViewData(): array
+    {
+        $clients = $this->getClients();
+        $onlineCount = collect($clients)->where('online', true)->count();
+        $totalClients = count($clients);
+        $offlineCount = $totalClients - $onlineCount;
+
+        $imageFile = '/srv/ltsp/images/lab-master-apps.img';
+        $imageReady = file_exists($imageFile);
+
+        $veyonKey = file_exists('/etc/veyon/keys/public/teacher/key') ? 'Aktif' : 'Belum Ada';
+
+        return [
+            'clients' => $clients,
+            'onlineCount' => $onlineCount,
+            'offlineCount' => $offlineCount,
+            'totalClients' => $totalClients,
+            'totalCount' => $totalClients,
+            'imageReady' => $imageReady,
+            'imageStatus' => $imageReady ? 'Siap' : 'Belum Ada',
+            'veyonKey' => $veyonKey,
+            'serverIp' => '11.11.11.188',
+        ];
+    }
+
+    // === MASS ACTIONS ===
+    public function wakeAll(): void
+    {
+        $count = 0;
+        foreach ($this->getClients() as $c) {
+            if (!empty($c['mac']) && $c['mac'] !== '-' && $c['mac'] !== 'DISKLESS' && $c['mac'] !== '00:00:00:00:00:00') {
+                $mac = escapeshellarg($c['mac']);
+                @shell_exec("wakeonlan -i 11.11.11.255 {$mac} 2>/dev/null");
+                $count++;
+            }
+        }
+        Notification::make()
+            ->title("Sinyal Wake-on-LAN Terkirim")
+            ->body("Mengirim paket Magic Packet ke {$count} komputer lab.")
+            ->success()
+            ->send();
+    }
+
+    public function lockAll(): void
+    {
+        $count = 0;
+        foreach ($this->getClients() as $c) {
+            try {
+                Http::timeout(1)->post("http://{$c['ip']}:9898/lock");
+                $count++;
+            } catch (\Exception $e) {}
+        }
+        Notification::make()
+            ->title("Layar Seluruh Klien Dikunci")
+            ->body("Perintah lock screen terkirim ke {$count} komputer lab aktif.")
+            ->warning()
+            ->send();
+    }
+
+    public function unlockAll(): void
+    {
+        $count = 0;
+        foreach ($this->getClients() as $c) {
+            try {
+                Http::timeout(1)->post("http://{$c['ip']}:9898/unlock");
+                $count++;
+            } catch (\Exception $e) {}
+        }
+        Notification::make()
+            ->title("Kunci Seluruh Layar Dibuka")
+            ->body("Perintah unlock screen terkirim ke {$count} komputer lab.")
+            ->success()
+            ->send();
+    }
+
+    public function openSpmbAll(): void
+    {
+        $count = 0;
+        foreach ($this->getClients() as $c) {
+            try {
+                Http::timeout(1)->post("http://{$c['ip']}:9898/open/spmb");
+                $count++;
+            } catch (\Exception $e) {}
+        }
+        Notification::make()
+            ->title("SPMB CBT Diluncurkan")
+            ->body("Perintah buka portal SPMB terkirim ke {$count} klien aktif.")
+            ->success()
+            ->send();
+    }
+
+    public function openMycbtAll(): void
+    {
+        $count = 0;
+        foreach ($this->getClients() as $c) {
+            try {
+                Http::timeout(1)->post("http://{$c['ip']}:9898/open/mycbt");
+                $count++;
+            } catch (\Exception $e) {}
+        }
+        Notification::make()
+            ->title("MyCBT Siswa Diluncurkan")
+            ->body("Perintah buka portal MyCBT terkirim ke {$count} klien aktif.")
+            ->success()
+            ->send();
+    }
+
+    public function closeExambroAll(): void
+    {
+        $count = 0;
+        foreach ($this->getClients() as $c) {
+            try {
+                Http::timeout(1)->post("http://{$c['ip']}:9898/close");
+                $count++;
+            } catch (\Exception $e) {}
+        }
+        Notification::make()
+            ->title("ExamBrowser Ditutup")
+            ->body("ExamBrowser berhasil ditutup di {$count} klien. Desktop kembali normal.")
+            ->warning()
+            ->send();
+    }
+
+    public function restartAll(): void
+    {
+        $count = 0;
+        foreach ($this->getClients() as $c) {
+            try {
+                Http::timeout(1)->post("http://{$c['ip']}:9898/restart");
+                $count++;
+            } catch (\Exception $e) {}
+        }
+        Notification::make()
+            ->title("Perintah Restart Terkirim")
+            ->body("Restart terkirim ke {$count} PC klien.")
+            ->danger()
+            ->send();
+    }
+
+    public function shutdownAll(): void
+    {
+        $count = 0;
+        foreach ($this->getClients() as $c) {
+            try {
+                Http::timeout(1)->post("http://{$c['ip']}:9898/shutdown");
+                $count++;
+            } catch (\Exception $e) {}
+        }
+        Notification::make()
+            ->title("Perintah Shutdown Terkirim")
+            ->body("Perintah matikan daya terkirim ke {$count} PC klien.")
+            ->danger()
+            ->send();
+    }
+
+    // === INDIVIDUAL ACTIONS ===
+    public function wakeClient(string $mac): void
+    {
+        if (!empty($mac) && $mac !== '-' && $mac !== 'DISKLESS' && $mac !== '00:00:00:00:00:00') {
+            $macArg = escapeshellarg($mac);
+            @shell_exec("wakeonlan -i 11.11.11.255 {$macArg} 2>/dev/null");
+            Notification::make()->title("Sinyal Wake-on-LAN Terkirim ({$mac})")->success()->send();
+        } else {
+            Notification::make()->title("Alamat MAC belum terdeteksi")->warning()->send();
+        }
+    }
+
+    public function lockClient(string $ip): void
+    {
+        try {
+            Http::timeout(1)->post("http://{$ip}:9898/lock");
+            Notification::make()->title("Layar {$ip} Berhasil Dikunci")->warning()->send();
+        } catch (\Exception $e) {
+            Notification::make()->title("Gagal mengunci {$ip}")->danger()->send();
+        }
+    }
+
+    public function unlockClient(string $ip): void
+    {
+        try {
+            Http::timeout(1)->post("http://{$ip}:9898/unlock");
+            Notification::make()->title("Kunci Layar {$ip} Dibuka")->success()->send();
+        } catch (\Exception $e) {
+            Notification::make()->title("Gagal membuka kunci {$ip}")->danger()->send();
+        }
+    }
+
+    public function openSpmbClient(string $ip): void
+    {
+        try {
+            Http::timeout(1)->post("http://{$ip}:9898/open/spmb");
+            Notification::make()->title("SPMB dibuka di {$ip}")->success()->send();
+        } catch (\Exception $e) {
+            Notification::make()->title("Gagal menghubungi {$ip}")->danger()->send();
+        }
+    }
+
+    public function openMycbtClient(string $ip): void
+    {
+        try {
+            Http::timeout(1)->post("http://{$ip}:9898/open/mycbt");
+            Notification::make()->title("MyCBT dibuka di {$ip}")->success()->send();
+        } catch (\Exception $e) {
+            Notification::make()->title("Gagal menghubungi {$ip}")->danger()->send();
+        }
+    }
+
+    public function closeExambroClient(string $ip): void
+    {
+        try {
+            Http::timeout(1)->post("http://{$ip}:9898/close");
+            Notification::make()->title("ExamBrowser ditutup di {$ip}")->warning()->send();
+        } catch (\Exception $e) {
+            Notification::make()->title("Gagal menghubungi {$ip}")->danger()->send();
+        }
+    }
+
+    public function restartClient(string $ip): void
+    {
+        try {
+            Http::timeout(1)->post("http://{$ip}:9898/restart");
+            Notification::make()->title("Restart dikirim ke {$ip}")->danger()->send();
+        } catch (\Exception $e) {
+            Notification::make()->title("Gagal menghubungi {$ip}")->danger()->send();
+        }
+    }
+
+    public function shutdownClient(string $ip): void
+    {
+        try {
+            Http::timeout(1)->post("http://{$ip}:9898/shutdown");
+            Notification::make()->title("Shutdown dikirim ke {$ip}")->danger()->send();
+        } catch (\Exception $e) {
+            Notification::make()->title("Gagal menghubungi {$ip}")->danger()->send();
+        }
+    }
+}

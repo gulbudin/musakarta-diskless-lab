@@ -1,0 +1,13 @@
+#!ipxe
+# LTSP iPXE - Silent Instant Boot (SMP Muhammadiyah 1 Jakarta)
+
+set img lab-master-apps
+set srv 11.11.11.188
+set cmdline_ltsp BOOTIF=01-${mac:hexhyp}
+set cmdline_method root=/dev/nfs nfsroot=${srv}:/srv/ltsp ltsp.image=images/${img}.img loop.max_part=9
+set cmdline ${cmdline_method} ${cmdline_ltsp} 
+
+kernel http://11.11.11.188:8080/ltsp/${img}/vmlinuz initrd=ltsp.img initrd=initrd.img ${cmdline}
+initrd http://11.11.11.188:8080/ltsp/ltsp.img
+initrd http://11.11.11.188:8080/ltsp/${img}/initrd.img
+boot

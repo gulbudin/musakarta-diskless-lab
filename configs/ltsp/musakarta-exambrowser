@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""
+Musakarta ExamBrowser for Linux (Ubuntu)
+SMP Muhammadiyah 1 Jakarta
+Version: 3.8.14
+Supports: MyCBT and SPMB modes in True Kiosk Fullscreen
+"""
+
+import os
+import sys
+import json
+import time
+import shutil
+import argparse
+import tempfile
+import subprocess
+import urllib.request
+
+CONFIG_PATH = "/opt/musakarta-exambrowser/school_config.json"
+APP_DIR = "/opt/musakarta-exambrowser"
+
+def load_config():
+    default_config = {
+        "school_name": "SMP MUHAMMADIYAH 1 JAKARTA",
+        "app_name": "Musakarta ExamBrowser",
+        "app_version": "3.8.14",
+        "mycbt_url": "https://mycbt.smpmusakarta.sch.id/student/login?client=musakarta_exambrowser&v=v3.8.14",
+        "spmb_url": "https://cbtspmb.smpmusakarta.sch.id/",
+        "config_api_url": "https://mycbt.smpmusakarta.sch.id/api/exambrowser/config",
+        "fallback_passwords": ["musakarta2026", "musakarta2024"]
+    }
+    if os.path.exists(CONFIG_PATH):
+        try:
+            with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                default_config.update(loaded)
+        except Exception as e:
+            print(f"[!] Error loading config: {e}")
+    return default_config
+
+def get_proctor_passwords(config):
+    passwords = set(config.get("fallback_passwords", []))
+    api_url = config.get("config_api_url")
+    if api_url:
+        try:
+            req = urllib.request.Request(
+                api_url,
+                headers={"User-Agent": f"MusakartaExamBrowser/Linux/{config.get('app_version', '3.8.14')}"}
+            )
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                for pw in data.get("proctor_passwords", []):
+                    passwords.add(pw)
+        except Exception:
+            pass
+    return list(passwords)
+
+def prompt_proctor_password(config, is_exit=True, title_suffix=""):
+    valid_passwords = get_proctor_passwords(config)
+    try:
+        import tkinter as tk
+        root = tk.Tk()
+        root.title(f"{config.get('app_name', 'Musakarta ExamBrowser')} {title_suffix} - Akses Pengawas")
+        root.attributes("-topmost", True)
+        root.geometry("420x240")
+        root.resizable(False, False)
+        root.configure(bg="#f8fafc")
+
+        # Center on screen
+        root.update_idletasks()
+        w = 420
+        h = 240
+        x = (root.winfo_screenwidth() // 2) - (w // 2)
+        y = (root.winfo_screenheight() // 2) - (h // 2)
+        root.geometry(f"{w}x{h}+{x}+{y}")
+
+        root.lift()
+        root.focus_force()
+
+        result = {"success": False}
+
+        header = tk.Frame(root, bg="#1e3a8a", height=50)
+        header.pack(fill="x")
+        title_lbl = tk.Label(header, text=f"AKSES PENGAWAS UJIAN {title_suffix}", font=("Arial", 11, "bold"), fg="white", bg="#1e3a8a")
+        title_lbl.pack(pady=12)
+
+        body = tk.Frame(root, bg="#f8fafc", padx=20, pady=15)
+        body.pack(fill="both", expand=True)
+
+        lbl = tk.Label(body, text="Masukkan Password Pengawas untuk keluar:", font=("Arial", 10), bg="#f8fafc", fg="#334155")
+        lbl.pack(anchor="w", pady=(0, 6))
+
+        entry = tk.Entry(body, show="•", font=("Arial", 12), width=28, relief="solid", bd=1)
+        entry.pack(fill="x", ipady=4, pady=(0, 10))
+        entry.focus_set()
+
+        err_lbl = tk.Label(body, text="", font=("Arial", 9), fg="#dc2626", bg="#f8fafc")
+        err_lbl.pack(anchor="w", pady=(0, 5))
+
+        btn_frame = tk.Frame(body, bg="#f8fafc")
+        btn_frame.pack(fill="x", side="bottom")
+
+        def on_ok(event=None):
+            pw = entry.get().strip()
+            if pw in valid_passwords:
+                result["success"] = True
+                root.destroy()
+            else:
+                err_lbl.config(text="Password salah! Akses keluar ditolak.")
+                entry.delete(0, tk.END)
+
+        def on_cancel(event=None):
+            result["success"] = False
+            root.destroy()
+
+        btn_ok = tk.Button(btn_frame, text="OK / Keluar", font=("Arial", 10, "bold"), bg="#2563eb", fg="white", padx=15, pady=4, relief="flat", command=on_ok)
+        btn_ok.pack(side="right", padx=(5, 0))
+
+        btn_cancel = tk.Button(btn_frame, text="Batal", font=("Arial", 10), bg="#e2e8f0", fg="#475569", padx=15, pady=4, relief="flat", command=on_cancel)
+        btn_cancel.pack(side="right")
+
+        entry.bind("<Return>", on_ok)
+        root.bind("<Escape>", on_cancel)
+
+        # Timeout after 45 seconds of inactivity -> auto cancel and reopen
+        root.after(45000, on_cancel)
+
+        root.grab_set()
+        root.mainloop()
+
+        return result["success"]
+    except Exception as e:
+        print(f"[!] Tkinter prompt error: {e}")
+        return False
+
+def find_browser():
+    candidates = [
+        "/usr/bin/google-chrome-stable",
+        "/usr/bin/google-chrome",
+        "/usr/bin/chromium-browser",
+        "/usr/bin/chromium",
+        "/usr/bin/firefox"
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    return None
+
+def main():
+    parser = argparse.ArgumentParser(description="Musakarta ExamBrowser Launcher")
+    parser.add_argument("--mode", choices=["mycbt", "spmb"], default="mycbt", help="Mode ujian: mycbt atau spmb")
+    parser.add_argument("--url", default=None, help="Custom URL jika ada")
+    args, _ = parser.parse_known_args()
+
+    config = load_config()
+    browser_bin = find_browser()
+    if not browser_bin:
+        subprocess.run(["zenity", "--error", "--text=Browser (Google Chrome) belum terpasang!"], check=False)
+        sys.exit(1)
+
+    if args.mode == "spmb":
+        exam_url = args.url or config.get("spmb_url", "https://cbtspmb.smpmusakarta.sch.id/")
+        user_agent = None
+        title_tag = "(SPMB)"
+        lock_name = "musakarta-exambrowser-spmb.lock"
+    else:
+        exam_url = args.url or config.get("mycbt_url", "https://mycbt.smpmusakarta.sch.id/student/login?client=musakarta_exambrowser&v=v3.8.14")
+        # Ensure Windows platform signature + MusakartaExamBrowser + SEB token
+        user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 MusakartaExamBrowser/3.8.14 SEB/3.4.1"
+        title_tag = "(MyCBT)"
+        lock_name = "musakarta-exambrowser-mycbt.lock"
+
+    # Lock single instance per mode
+    lock_file = f"/tmp/{lock_name}"
+    if os.path.exists(lock_file):
+        try:
+            with open(lock_file, "r") as f:
+                old_pid = int(f.read().strip())
+            os.kill(old_pid, 0)
+            print(f"[*] Musakarta ExamBrowser {title_tag} already running.")
+            sys.exit(0)
+        except (ProcessLookupError, ValueError):
+            pass
+
+    with open(lock_file, "w") as f:
+        f.write(str(os.getpid()))
+
+    authorized_exit = False
+    profile_dir = tempfile.mkdtemp(prefix=f"musakarta_{args.mode}_")
+
+    try:
+        while not authorized_exit:
+            # True Kiosk Fullscreen configuration:
+            # DO NOT use --app=URL because it forces Chrome into a windowed container with window borders!
+            # Use --kiosk with direct URL argument for true edge-to-edge fullscreen kiosk mode.
+            chrome_args = [
+                browser_bin,
+                "--no-sandbox",
+                "--test-type",
+                "--kiosk",
+                "--start-fullscreen",
+                "--start-maximized",
+                "--noerrdialogs",
+                f"--user-data-dir={profile_dir}",
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-infobars",
+                "--disable-session-crashed-bubble",
+                "--disable-pinch",
+                "--overscroll-history-navigation=0",
+                "--disable-features=Translate,TranslateUI,MediaRouter,EdgeTranslate,msEdgeCollections,msEdgeHub,msEdgeSidebar,msHub,msEdgeSplitScreen",
+                "--password-store=basic",
+                "--incognito"
+            ]
+
+            if user_agent:
+                chrome_args.append(f"--user-agent={user_agent}")
+
+            # Pass exam_url as positional argument so Chrome enters full kiosk display
+            chrome_args.append(exam_url)
+
+            proc = subprocess.Popen(chrome_args)
+            proc.wait()
+
+            if prompt_proctor_password(config, is_exit=True, title_suffix=title_tag):
+                authorized_exit = True
+                break
+            else:
+                time.sleep(0.5)
+
+    finally:
+        if os.path.exists(lock_file):
+            try:
+                os.remove(lock_file)
+            except Exception:
+                pass
+        if os.path.exists(profile_dir):
+            try:
+                shutil.rmtree(profile_dir, ignore_errors=True)
+            except Exception:
+                pass
+
+if __name__ == "__main__":
+    main()
