@@ -42,6 +42,10 @@
             justify-content: space-between;
             gap: 8px;
         }
+        .sh-res-badge {
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
         .sh-res-label {
             font-size: 11px;
             font-weight: 700;
@@ -159,8 +163,10 @@
                 {{-- Storage --}}
                 <div class="sh-res-card">
                     <div class="sh-res-head">
-                        <p class="sh-res-label">Storage Server (SSD / NVMe)</p>
-                        <x-filament::badge color="{{ $diskPct > 85 ? 'danger' : 'info' }}" size="sm">{{ $info['diskPercent'] ?? '0%' }}</x-filament::badge>
+                        <p class="sh-res-label">Storage (SSD)</p>
+                        <div class="sh-res-badge">
+                            <x-filament::badge color="{{ $diskPct > 85 ? 'danger' : 'info' }}" size="sm">{{ $info['diskPercent'] ?? '0%' }}</x-filament::badge>
+                        </div>
                     </div>
                     <p class="sh-res-value">{{ $info['diskFree'] ?? '-' }} Kosong</p>
                     <div>
@@ -175,7 +181,9 @@
                 <div class="sh-res-card">
                     <div class="sh-res-head">
                         <p class="sh-res-label">Memory (RAM)</p>
-                        <x-filament::badge color="{{ $ramPct > 85 ? 'warning' : 'success' }}" size="sm">{{ $ramPct }}% Terpakai</x-filament::badge>
+                        <div class="sh-res-badge">
+                            <x-filament::badge color="{{ $ramPct > 85 ? 'warning' : 'success' }}" size="sm">{{ $ramPct }}% Terpakai</x-filament::badge>
+                        </div>
                     </div>
                     <p class="sh-res-value">{{ $info['ramFree'] ?? '-' }} Tersedia</p>
                     <div>
@@ -190,7 +198,9 @@
                 <div class="sh-res-card">
                     <div class="sh-res-head">
                         <p class="sh-res-label">Server Uptime</p>
-                        <x-filament::badge color="success" size="sm">Online</x-filament::badge>
+                        <div class="sh-res-badge">
+                            <x-filament::badge color="success" size="sm">Online</x-filament::badge>
+                        </div>
                     </div>
                     <p class="sh-res-value" style="font-size: 18px; color: #059669;">{{ $info['uptime'] ?? 'Online' }}</p>
                     <p class="sh-res-sub">Host: <strong>{{ $info['hostname'] ?? '-' }}</strong> ({{ $info['serverIp'] ?? '-' }})</p>
