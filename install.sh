@@ -253,6 +253,10 @@ if [ ! -f /opt/lab-panel/app/database/database.sqlite ]; then
     touch /opt/lab-panel/app/database/database.sqlite
 fi
 
+# Direktori runtime Laravel (isinya di-gitignore, jadi harus dibuat)
+mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+export COMPOSER_ALLOW_SUPERUSER=1
+
 # Install Composer dependencies if vendor does not exist
 if [ ! -d /opt/lab-panel/app/vendor ]; then
     echo -e "  Mengunduh & menginstal dependensi Composer..."
