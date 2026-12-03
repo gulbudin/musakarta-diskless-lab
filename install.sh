@@ -265,6 +265,9 @@ fi
 # Key generation if not set
 php artisan key:generate --force --quiet
 
+# Publish Filament CSS/JS/font assets
+php artisan filament:assets --quiet || php artisan filament:assets
+
 # Database migrations
 php artisan migrate --force --quiet
 
