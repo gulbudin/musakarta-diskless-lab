@@ -4,26 +4,37 @@
     @endphp
 
     <style>
+        .vi-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            width: 100%;
+            box-sizing: border-box;
+        }
         .veyon-stats-grid {
             display: grid;
             grid-template-columns: repeat(1, minmax(0, 1fr));
             gap: 16px;
+            width: 100%;
+            box-sizing: border-box;
         }
         @media (min-width: 640px) {
             .veyon-stats-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
-        @media (min-width: 1024px) {
+        @media (min-width: 1100px) {
             .veyon-stats-grid {
                 grid-template-columns: repeat(4, minmax(0, 1fr));
             }
         }
 
         .veyon-stat-card {
+            box-sizing: border-box;
+            min-width: 0;
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 12px;
+            border-radius: 14px;
             padding: 16px 18px;
             box-shadow: 0 1px 2px rgba(0,0,0,0.03);
             display: flex;
@@ -38,24 +49,29 @@
         .veyon-stat-top {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
+            min-width: 0;
         }
         .veyon-stat-icon {
-            width: 44px;
-            height: 44px;
+            width: 40px;
+            height: 40px;
             border-radius: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
         }
+        .veyon-stat-body {
+            flex: 1;
+            min-width: 0;
+        }
         .veyon-stat-title {
             font-size: 11px;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.04em;
             color: #64748b;
-            margin-bottom: 3px;
+            margin-bottom: 5px;
         }
         .dark .veyon-stat-title {
             color: #a1a1aa;
@@ -64,7 +80,7 @@
             margin-top: 12px;
             padding-top: 10px;
             border-top: 1px solid #f1f5f9;
-            font-size: 11px;
+            font-size: 11.5px;
             color: #64748b;
         }
         .dark .veyon-stat-sub {
@@ -77,7 +93,7 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 10px;
             margin-bottom: 16px;
             padding: 12px 16px;
             background: #f8fafc;
@@ -95,6 +111,7 @@
             border: 1px solid #e2e8f0;
             border-radius: 12px;
             background: #ffffff;
+            box-sizing: border-box;
         }
         .dark .veyon-table-wrap {
             border-color: #27272a;
@@ -109,11 +126,11 @@
         }
         .veyon-table th {
             background: #f8fafc;
-            padding: 12px 18px;
+            padding: 11px 14px;
             font-size: 11px;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.04em;
             color: #64748b;
             border-bottom: 1px solid #e2e8f0;
             white-space: nowrap;
@@ -124,12 +141,11 @@
             border-color: #3f3f46;
         }
         .veyon-table td {
-            padding: 14px 18px;
+            padding: 12px 14px;
             border-bottom: 1px solid #f1f5f9;
             font-size: 13px;
             color: #1e293b;
             vertical-align: middle;
-            white-space: nowrap;
         }
         .dark .veyon-table td {
             border-color: #27272a;
@@ -139,7 +155,7 @@
             background: #fafafa;
         }
         .dark .veyon-table tr:hover td {
-            background: #27272a/50;
+            background: rgba(39, 39, 42, 0.5);
         }
         .veyon-table tr:last-child td {
             border-bottom: none;
@@ -148,11 +164,11 @@
         .veyon-pc-cell {
             display: inline-flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
         }
         .veyon-pc-icon-box {
-            width: 36px;
-            height: 36px;
+            width: 34px;
+            height: 34px;
             border-radius: 8px;
             background: #f0fdfa;
             color: #0d9488;
@@ -161,58 +177,51 @@
             justify-content: center;
             flex-shrink: 0;
         }
-        .dark .veyon-pc-icon-box {
-            background: #134e4a/30;
-            color: #2dd4bf;
-        }
         .veyon-actions-cell {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: flex-end;
-            gap: 8px;
+            gap: 6px;
         }
     </style>
 
-    <div class="space-y-6">
+    <div class="vi-stack">
         {{-- STATS OVERVIEW CARDS --}}
         <div class="veyon-stats-grid">
-            {{-- Card 1: Veyon Master Server --}}
+            {{-- Card 1 --}}
             <div class="veyon-stat-card">
                 <div class="veyon-stat-top">
-                    <div class="veyon-stat-icon bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400">
-                        <x-filament::icon icon="heroicon-o-video-camera" class="w-6 h-6" />
+                    <div class="veyon-stat-icon" style="background: #f0fdfa; color: #0d9488;">
+                        <x-filament::icon icon="heroicon-o-video-camera" class="w-5 h-5" />
                     </div>
-                    <div>
-                        <div class="veyon-stat-title">Veyon Master Server</div>
-                        <div class="flex items-center gap-2">
-                            @if ($status['hasMaster'] ?? false)
-                                <x-filament::badge color="success" size="sm">Siap & Terpasang</x-filament::badge>
-                            @else
-                                <x-filament::badge color="danger" size="sm">Belum Terpasang</x-filament::badge>
-                            @endif
-                        </div>
+                    <div class="veyon-stat-body">
+                        <div class="veyon-stat-title">Veyon Master</div>
+                        @if ($status['hasMaster'] ?? false)
+                            <x-filament::badge color="success" size="sm">Siap & Terpasang</x-filament::badge>
+                        @else
+                            <x-filament::badge color="danger" size="sm">Belum Terpasang</x-filament::badge>
+                        @endif
                     </div>
                 </div>
                 <div class="veyon-stat-sub">
-                    Versi {{ $status['version'] ?? '4.7.5' }} · Server 11.11.11.188
+                    Versi {{ $status['version'] ?? '4.7.5' }} · Server {{ $status['serverIp'] ?? '-' }}
                 </div>
             </div>
 
-            {{-- Card 2: Kunci Otentikasi --}}
+            {{-- Card 2 --}}
             <div class="veyon-stat-card">
                 <div class="veyon-stat-top">
-                    <div class="veyon-stat-icon bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
-                        <x-filament::icon icon="heroicon-o-key" class="w-6 h-6" />
+                    <div class="veyon-stat-icon" style="background: #fffbeb; color: #d97706;">
+                        <x-filament::icon icon="heroicon-o-key" class="w-5 h-5" />
                     </div>
-                    <div>
+                    <div class="veyon-stat-body">
                         <div class="veyon-stat-title">Kunci Otentikasi</div>
-                        <div class="flex items-center gap-2">
-                            @if (($status['hasPrivKey'] ?? false) && ($status['hasPubKey'] ?? false))
-                                <x-filament::badge color="success" size="sm">{{ $status['keyName'] ?? 'musakarta' }} (Valid)</x-filament::badge>
-                            @else
-                                <x-filament::badge color="warning" size="sm">{{ $status['keyName'] ?? 'musakarta' }} (Parsial)</x-filament::badge>
-                            @endif
-                        </div>
+                        @if (($status['hasPrivKey'] ?? false) && ($status['hasPubKey'] ?? false))
+                            <x-filament::badge color="success" size="sm">{{ $status['keyName'] ?? 'musakarta' }} (Valid)</x-filament::badge>
+                        @else
+                            <x-filament::badge color="warning" size="sm">{{ $status['keyName'] ?? 'musakarta' }} (Parsial)</x-filament::badge>
+                        @endif
                     </div>
                 </div>
                 <div class="veyon-stat-sub">
@@ -220,17 +229,17 @@
                 </div>
             </div>
 
-            {{-- Card 3: Port Layanan Klien --}}
+            {{-- Card 3 --}}
             <div class="veyon-stat-card">
                 <div class="veyon-stat-top">
-                    <div class="veyon-stat-icon bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400">
-                        <x-filament::icon icon="heroicon-o-signal" class="w-6 h-6" />
+                    <div class="veyon-stat-icon" style="background: #f0f9ff; color: #0284c7;">
+                        <x-filament::icon icon="heroicon-o-signal" class="w-5 h-5" />
                     </div>
-                    <div>
+                    <div class="veyon-stat-body">
                         <div class="veyon-stat-title">Port Layanan Klien</div>
-                        <div class="flex items-center gap-2 font-mono text-base font-bold text-gray-900 dark:text-white">
+                        <div style="display: flex; align-items: center; gap: 8px; font-family: monospace; font-size: 16px; font-weight: 800; color: #0f172a;" class="dark:text-white">
                             <span>TCP {{ $status['port'] ?? 11100 }}</span>
-                            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981;"></span>
                         </div>
                     </div>
                 </div>
@@ -239,18 +248,18 @@
                 </div>
             </div>
 
-            {{-- Card 4: Status Komputer --}}
+            {{-- Card 4 --}}
             <div class="veyon-stat-card">
                 <div class="veyon-stat-top">
-                    <div class="veyon-stat-icon bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
-                        <x-filament::icon icon="heroicon-o-computer-desktop" class="w-6 h-6" />
+                    <div class="veyon-stat-icon" style="background: #eef2ff; color: #4f46e5;">
+                        <x-filament::icon icon="heroicon-o-computer-desktop" class="w-5 h-5" />
                     </div>
-                    <div>
+                    <div class="veyon-stat-body">
                         <div class="veyon-stat-title">Klien Terdaftar</div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-base font-bold text-gray-900 dark:text-white">{{ $status['totalComputers'] ?? 0 }} PC</span>
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+                            <span style="font-size: 16px; font-weight: 800; color: #0f172a;" class="dark:text-white">{{ $status['totalComputers'] ?? 0 }} PC</span>
                             @if (($status['onlineCount'] ?? 0) > 0)
-                                <x-filament::badge color="success" size="sm">{{ $status['onlineCount'] }} Online</x-filament::badge>
+                                <x-filament::badge color="success" size="sm">{{ $status['onlineCount'] }} Live</x-filament::badge>
                             @else
                                 <x-filament::badge color="gray" size="sm">Offline</x-filament::badge>
                             @endif
@@ -266,19 +275,18 @@
         {{-- MAIN SECTION: TABLE KOMPUTER VEYON --}}
         <x-filament::section>
             <x-slot name="heading">
-                <div class="flex items-center gap-2">
+                <div style="display: flex; align-items: center; gap: 8px;">
                     <x-filament::icon icon="heroicon-o-queue-list" class="w-5 h-5 text-gray-500" />
                     <span>Pemetaan Ruangan & Komputer Veyon</span>
                 </div>
             </x-slot>
             <x-slot name="description">
-                Daftar komputer yang telah dikonfigurasi ke dalam direktori Veyon Master. Proktor dan guru dapat memantau thumbnail layar seluruh siswa secara serentak.
+                Daftar komputer yang telah dikonfigurasi ke dalam direktori Veyon Master. Proktor dan guru dapat memantau layar seluruh siswa secara serentak.
             </x-slot>
 
-            <div class="space-y-4">
-                {{-- Quick Actions Toolbar --}}
+            <div>
                 <div class="veyon-toolbar">
-                    <div class="flex flex-wrap items-center gap-2.5">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
                         <x-filament::button wire:click="syncComputers" icon="heroicon-o-arrow-path" size="sm" color="primary">
                             Sinkronkan Klien Lab
                         </x-filament::button>
@@ -292,23 +300,21 @@
                         </x-filament::button>
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div>
                         <x-filament::button wire:click="mountAction('launchMaster')" icon="heroicon-o-arrow-top-right-on-square" size="sm" color="warning" outlined>
                             Buka Veyon Master di Server
                         </x-filament::button>
                     </div>
                 </div>
 
-                {{-- Styled Table --}}
                 <div class="veyon-table-wrap">
                     <table class="veyon-table">
                         <thead>
                             <tr>
-                                <th>Nama Komputer</th>
-                                <th>Ruangan / Lab</th>
-                                <th>Alamat IP / Host</th>
-                                <th>MAC Address</th>
-                                <th style="text-align: center;">Status Veyon (11100)</th>
+                                <th>Komputer</th>
+                                <th>Ruangan</th>
+                                <th>IP & MAC Address</th>
+                                <th style="text-align: center;">Status (11100)</th>
                                 <th style="text-align: right;">Aksi Proktor</th>
                             </tr>
                         </thead>
@@ -324,54 +330,30 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <x-filament::badge color="info" size="sm">
-                                            {{ $c['location'] }}
-                                        </x-filament::badge>
+                                        <x-filament::badge color="info" size="sm">{{ $c['location'] }}</x-filament::badge>
                                     </td>
-                                    <td style="font-family: monospace; font-size: 12px; font-weight: 600;">
-                                        {{ $c['host'] }}
-                                    </td>
-                                    <td style="font-family: monospace; font-size: 12px; color: #64748b;">
-                                        {{ $c['mac'] }}
+                                    <td>
+                                        <div style="font-family: monospace; font-size: 12.5px; font-weight: 700; color: #0f172a;" class="dark:text-white">{{ $c['host'] }}</div>
+                                        <div style="font-family: monospace; font-size: 11px; color: #64748b;">{{ $c['mac'] }}</div>
                                     </td>
                                     <td style="text-align: center;">
                                         @if ($c['online'])
-                                            <x-filament::badge color="success" icon="heroicon-o-check-circle" size="sm">
-                                                Live / Terhubung
-                                            </x-filament::badge>
+                                            <x-filament::badge color="success" icon="heroicon-o-check-circle" size="sm">Live</x-filament::badge>
                                         @else
-                                            <x-filament::badge color="gray" icon="heroicon-o-minus-circle" size="sm">
-                                                Offline / Standby
-                                            </x-filament::badge>
+                                            <x-filament::badge color="gray" icon="heroicon-o-minus-circle" size="sm">Offline</x-filament::badge>
                                         @endif
                                     </td>
                                     <td>
                                         <div class="veyon-actions-cell">
-                                            <x-filament::button
-                                                size="xs"
-                                                color="gray"
-                                                icon="heroicon-o-bolt"
-                                                wire:click="wakeComputer('{{ $c['mac'] }}')"
-                                                title="Nyalakan via Wake-on-LAN">
+                                            <x-filament::button size="xs" color="gray" icon="heroicon-o-bolt" wire:click="wakeComputer('{{ $c['mac'] }}')" title="Nyalakan via Wake-on-LAN">
                                                 WOL
                                             </x-filament::button>
 
-                                            <x-filament::button
-                                                size="xs"
-                                                color="gray"
-                                                icon="heroicon-o-arrow-path"
-                                                wire:click="testConnection('{{ $c['host'] }}')"
-                                                title="Tes Port 11100">
+                                            <x-filament::button size="xs" color="gray" icon="heroicon-o-arrow-path" wire:click="testConnection('{{ $c['host'] }}')" title="Tes Port 11100">
                                                 Tes
                                             </x-filament::button>
 
-                                            <x-filament::button
-                                                size="xs"
-                                                color="danger"
-                                                icon="heroicon-o-trash"
-                                                wire:click="removeComputer('{{ $c['name'] }}')"
-                                                wire:confirm="Hapus {{ $c['name'] }} dari daftar Veyon?"
-                                                title="Hapus dari Veyon">
+                                            <x-filament::button size="xs" color="danger" icon="heroicon-o-trash" wire:click="removeComputer('{{ $c['name'] }}')" wire:confirm="Hapus {{ $c['name'] }} dari daftar Veyon?" title="Hapus dari Veyon">
                                                 Hapus
                                             </x-filament::button>
                                         </div>
@@ -379,12 +361,12 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" style="text-align: center; padding: 40px 20px;">
-                                        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
+                                    <td colspan="5" style="text-align: center; padding: 36px 20px;">
+                                        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
                                             <x-filament::icon icon="heroicon-o-computer-desktop" class="w-10 h-10 text-gray-400" />
                                             <div style="font-weight: 700; font-size: 14px; color: #1e293b;">Belum Ada Komputer Terdaftar di Veyon</div>
-                                            <p style="font-size: 12px; color: #64748b; max-width: 380px; margin: 0 0 12px 0;">
-                                                Klik tombol <strong>Sinkronkan Klien Lab</strong> di atas untuk memetakan seluruh PC klien lab secara otomatis.
+                                            <p style="font-size: 12px; color: #64748b; max-width: 380px; margin: 0 0 8px 0;">
+                                                Klik tombol <strong>Sinkronkan Klien Lab</strong> untuk memetakan seluruh PC klien secara otomatis.
                                             </p>
                                             <x-filament::button wire:click="syncComputers" size="sm" icon="heroicon-o-arrow-path" color="primary">
                                                 Sinkronkan Sekarang
@@ -399,51 +381,35 @@
             </div>
         </x-filament::section>
 
-        {{-- USER GUIDE & INSTRUCTIONS --}}
+        {{-- USER GUIDE --}}
         <x-filament::section collapsible collapsed>
             <x-slot name="heading">
-                <div class="flex items-center gap-2">
-                    <x-filament::icon icon="heroicon-o-information-circle" class="w-5 h-5 text-teal-600 dark:text-teal-400" />
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <x-filament::icon icon="heroicon-o-information-circle" class="w-5 h-5 text-teal-600" />
                     <span>Panduan Penggunaan Veyon Master untuk Proktor & Guru</span>
                 </div>
             </x-slot>
             <x-slot name="description">
-                Petunjuk praktis menggunakan Veyon Master dari server utama atau langsung dari laptop pribadi guru/pengawas.
+                Petunjuk praktis menggunakan Veyon Master dari server utama atau dari laptop guru.
             </x-slot>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;" class="text-sm text-gray-600 dark:text-gray-300">
-                <div style="padding: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;" class="dark:bg-white/5 dark:border-white/10 space-y-3">
-                    <div class="flex items-center gap-2 font-bold text-gray-900 dark:text-white">
-                        <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #ccfbf1; color: #0f766e; font-size: 11px; font-weight: 700;">1</span>
-                        <span>Memantau Langsung dari Server Lab Fisik</span>
-                    </div>
-                    <ul class="list-disc list-inside space-y-1.5 text-xs text-gray-600 dark:text-gray-400">
-                        <li>Klik tombol <strong>Buka Veyon Master di Server</strong> pada panel di atas, atau buka terminal server fisik dan ketik: <code class="px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-800 text-teal-700 dark:text-teal-300 font-mono">veyon-master</code>.</li>
-                        <li>Di panel sebelah kiri, centang ruangan <strong>Lab Komputer</strong>.</li>
-                        <li>Seluruh layar siswa yang aktif akan langsung muncul dalam bentuk thumbnail kotak-kotak real-time.</li>
-                        <li>Guru dapat mengklik dua kali pada thumbnail PC siswa untuk melakukan remote control atau membantu siswa.</li>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; font-size: 13px; color: #475569;">
+                <div style="padding: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;">
+                    <div style="font-weight: 700; color: #0f172a; margin-bottom: 8px;">1. Memantau dari Server Lab Fisik</div>
+                    <ul style="margin: 0; padding-left: 18px; line-height: 1.7; font-size: 12.5px;">
+                        <li>Buka <strong>Veyon Master</strong> dari Desktop server atau tombol di atas.</li>
+                        <li>Centang ruangan <strong>Lab Komputer</strong> di panel kiri.</li>
+                        <li>Klik ganda thumbnail siswa untuk remote control / bantuan.</li>
                     </ul>
                 </div>
 
-                <div style="padding: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;" class="dark:bg-white/5 dark:border-white/10 space-y-3">
-                    <div class="flex items-center gap-2 font-bold text-gray-900 dark:text-white">
-                        <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 700;">2</span>
-                        <span>Memantau dari Laptop Pribadi Guru (Wi-Fi)</span>
-                    </div>
-                    <ul class="list-disc list-inside space-y-1.5 text-xs text-gray-600 dark:text-gray-400">
-                        <li>Unduh file kunci publik dengan mengklik tombol <strong>Unduh Public Key (.pem)</strong> di atas.</li>
-                        <li>Instal <strong>Veyon</strong> di laptop Windows/Mac guru, lalu buka <strong>Veyon Configurator</strong>.</li>
-                        <li>Buka menu <strong>Authentication Keys</strong> &rarr; klik <strong>Import key</strong> &rarr; pilih berkas <code class="px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-800 text-amber-700 dark:text-amber-300 font-mono">musakarta_veyon_public_key.pem</code>.</li>
-                        <li>Beri nama key: <code class="px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-800 text-amber-700 dark:text-amber-300 font-mono">musakarta</code> (harus sama persis).</li>
-                        <li>Buka aplikasi <strong>Veyon Master</strong> di laptop guru. Layar seluruh siswa di lab sekarang dapat dipantau langsung dari meja guru tanpa kabel!</li>
+                <div style="padding: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;">
+                    <div style="font-weight: 700; color: #0f172a; margin-bottom: 8px;">2. Memantau dari Laptop Guru</div>
+                    <ul style="margin: 0; padding-left: 18px; line-height: 1.7; font-size: 12.5px;">
+                        <li>Klik <strong>Unduh Public Key (.pem)</strong> di atas.</li>
+                        <li>Buka <strong>Veyon Configurator</strong> &rarr; <strong>Authentication Keys</strong> &rarr; <strong>Import key</strong> dengan nama <code>musakarta</code>.</li>
+                        <li>Buka <strong>Veyon Master</strong> dan pantau seluruh layar siswa.</li>
                     </ul>
-                </div>
-            </div>
-
-            <div style="margin-top: 16px; padding: 12px 16px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 12px;" class="dark:bg-teal-950/40 dark:border-teal-800/50 flex items-center justify-between text-xs text-teal-800 dark:text-teal-300">
-                <div class="flex items-center gap-2">
-                    <x-filament::icon icon="heroicon-o-shield-check" class="w-5 h-5 text-teal-600" />
-                    <span>Fitur Veyon: <strong>Kunci Layar (Lock Screen)</strong>, <strong>Siaran Layar Guru (Demo Broadcast)</strong>, <strong>Kirim Pesan Teks</strong>, dan <strong>Remote Control Penuh</strong>.</span>
                 </div>
             </div>
         </x-filament::section>

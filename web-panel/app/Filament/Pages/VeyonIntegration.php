@@ -142,6 +142,7 @@ class VeyonIntegration extends Page
         }
 
         return [
+            'serverIp' => LabOverview::detectNetwork()['serverIp'],
             'hasMaster' => $hasMaster,
             'version' => $version,
             'keyName' => 'musakarta',
@@ -247,8 +248,9 @@ class VeyonIntegration extends Page
     public function wakeComputer(string $mac): void
     {
         if (!empty($mac) && $mac !== '-' && $mac !== '00:00:00:00:00:00') {
+            $broadcast = escapeshellarg(LabOverview::detectNetwork()['broadcast']);
             $macArg = escapeshellarg($mac);
-            @shell_exec("wakeonlan -i 11.11.11.255 {$macArg} 2>/dev/null");
+            @shell_exec("wakeonlan -i {$broadcast} {$macArg} 2>/dev/null");
             Notification::make()
                 ->title("Sinyal Wake-on-LAN Terkirim")
                 ->body("Target MAC: {$mac}")

@@ -28,6 +28,33 @@ class LabOverview extends Dashboard
         return 'Dashboard Lab';
     }
 
+    public static function detectNetwork(): array
+    {
+        $serverIp = trim((string) @shell_exec("ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if(\$i==\"src\") print \$(i+1)}' | head -n1"));
+        if (empty($serverIp) || !filter_var($serverIp, FILTER_VALIDATE_IP)) {
+            $serverIp = trim((string) @shell_exec("hostname -I 2>/dev/null | awk '{print \$1}'"));
+        }
+        if (empty($serverIp) || !filter_var($serverIp, FILTER_VALIDATE_IP)) {
+            $serverIp = '192.168.20.186';
+        }
+
+        $gatewayIp = trim((string) @shell_exec("ip -4 route 2>/dev/null | awk '/default/ {print \$3; exit}'"));
+        $parts = explode('.', $serverIp);
+        $prefix = count($parts) === 4 ? "{$parts[0]}.{$parts[1]}.{$parts[2]}." : '192.168.20.';
+        $broadcast = rtrim($prefix, '.') . '.255';
+
+        if (empty($gatewayIp)) {
+            $gatewayIp = rtrim($prefix, '.') . '.1';
+        }
+
+        return [
+            'serverIp' => $serverIp,
+            'gatewayIp' => $gatewayIp,
+            'prefix' => $prefix,
+            'broadcast' => $broadcast,
+        ];
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -83,7 +110,12 @@ class LabOverview extends Dashboard
 
     public function getClients(): array
     {
-        $clients = [];
+        $net = self::detectNetwork();
+        $serverIp = $net['serverIp'];
+        $gatewayIp = $net['gatewayIp'];
+        $prefix = $net['prefix'];
+        $broadcast = $net['broadcast'];
+
         $ips = [];
 
         // 1. Check NFS mounts
@@ -92,7 +124,7 @@ class LabOverview extends Dashboard
             foreach ($rmtab as $line) {
                 if (preg_match('/^(\d+\.\d+\.\d+\.\d+):/', trim($line), $m)) {
                     $ip = $m[1];
-                    if ($ip !== '11.11.11.188' && $ip !== '11.11.11.182' && $ip !== '11.11.11.1') {
+                    if ($ip !== $serverIp && $ip !== $gatewayIp && $ip !== $broadcast) {
                         $ips[$ip] = 'DISKLESS';
                     }
                 }
@@ -105,14 +137,14 @@ class LabOverview extends Dashboard
             foreach (explode("\n", $showmount) as $line) {
                 if (preg_match('/(\d+\.\d+\.\d+\.\d+):/', $line, $m)) {
                     $ip = $m[1];
-                    if ($ip !== '11.11.11.188' && $ip !== '11.11.11.182' && $ip !== '11.11.11.1') {
+                    if ($ip !== $serverIp && $ip !== $gatewayIp && $ip !== $broadcast) {
                         $ips[$ip] = 'DISKLESS';
                     }
                 }
             }
         }
 
-        // 3. Match MAC from ARP table & discover all lab clients
+        // 3. Match MAC from ARP table & discover lab clients in same subnet
         $arpMacs = [];
         if (file_exists('/proc/net/arp')) {
             $lines = file('/proc/net/arp', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
@@ -124,27 +156,25 @@ class LabOverview extends Dashboard
             }
         }
 
-        // Merge all detected lab clients from ARP table
         foreach ($arpMacs as $ip => $mac) {
-            if (str_starts_with($ip, '11.11.11.') && 
-                $ip !== '11.11.11.1' && 
-                $ip !== '11.11.11.188' && 
-                $ip !== '11.11.11.182' && 
-                $ip !== '11.11.11.255') {
+            if (str_starts_with($ip, $prefix) &&
+                $ip !== $gatewayIp &&
+                $ip !== $serverIp &&
+                $ip !== $broadcast) {
                 if (!isset($ips[$ip]) || $ips[$ip] === 'DISKLESS') {
                     $ips[$ip] = $mac;
                 }
             }
         }
 
-        // Sort IPs numerically
         uksort($ips, 'strnatcmp');
 
-        $counter = 1;
+        // Probe status for all candidate IPs
+        $rawClients = [];
         foreach ($ips as $ip => $fallbackMac) {
             $online = false;
             $app = 'Standby / Offline';
-            $hostname = sprintf('PC-%02d', $counter);
+            $hostname = '';
             $mac = $arpMacs[$ip] ?? ($fallbackMac !== 'DISKLESS' ? $fallbackMac : '-');
 
             try {
@@ -159,13 +189,49 @@ class LabOverview extends Dashboard
                 }
             } catch (\Exception $e) {}
 
-            $clients[] = [
+            $rawClients[] = [
                 'name' => $hostname,
                 'ip' => $ip,
                 'mac' => $mac,
                 'online' => $online,
                 'app' => $app,
             ];
+        }
+
+        // Deduplicate by MAC address (keep online IP over stale PXE/DHCP IP for same MAC)
+        $byMac = [];
+        $noMac = [];
+        foreach ($rawClients as $c) {
+            $mac = $c['mac'];
+            if ($mac !== '-' && $mac !== '00:00:00:00:00:00') {
+                if (!isset($byMac[$mac])) {
+                    $byMac[$mac] = $c;
+                } elseif ($c['online'] && !$byMac[$mac]['online']) {
+                    $byMac[$mac] = $c;
+                }
+            } else {
+                $noMac[] = $c;
+            }
+        }
+
+        $merged = array_merge(array_values($byMac), $noMac);
+
+        // Sort: Online clients first, then numerically by IP
+        usort($merged, function ($a, $b) {
+            if ($a['online'] !== $b['online']) {
+                return $a['online'] ? -1 : 1;
+            }
+            return strnatcmp($a['ip'], $b['ip']);
+        });
+
+        // Assign sequential fallback PC names for offline clients without hostname
+        $clients = [];
+        $counter = 1;
+        foreach ($merged as $c) {
+            if (empty($c['name'])) {
+                $c['name'] = sprintf('PC-%02d', $counter);
+            }
+            $clients[] = $c;
             $counter++;
         }
 
@@ -174,6 +240,7 @@ class LabOverview extends Dashboard
 
     public function getViewData(): array
     {
+        $net = self::detectNetwork();
         $clients = $this->getClients();
         $onlineCount = collect($clients)->where('online', true)->count();
         $totalClients = count($clients);
@@ -183,6 +250,8 @@ class LabOverview extends Dashboard
         $imageReady = file_exists($imageFile);
 
         $veyonKey = file_exists('/etc/veyon/keys/public/musakarta/key') ? 'Aktif' : 'Belum Ada';
+        $cpuCores = trim((string) @shell_exec('nproc 2>/dev/null')) ?: '4';
+        $ramTotal = trim((string) @shell_exec("free -h 2>/dev/null | awk '/Mem:/ {print \$2}'")) ?: '8Gi';
 
         return [
             'clients' => $clients,
@@ -193,18 +262,20 @@ class LabOverview extends Dashboard
             'imageReady' => $imageReady,
             'imageStatus' => $imageReady ? 'Siap' : 'Belum Ada',
             'veyonKey' => $veyonKey,
-            'serverIp' => '11.11.11.188',
+            'serverIp' => $net['serverIp'],
+            'serverSpec' => "{$cpuCores} Core · {$ramTotal} RAM",
         ];
     }
 
     // === MASS ACTIONS ===
     public function wakeAll(): void
     {
+        $broadcast = escapeshellarg(self::detectNetwork()['broadcast']);
         $count = 0;
         foreach ($this->getClients() as $c) {
             if (!empty($c['mac']) && $c['mac'] !== '-' && $c['mac'] !== 'DISKLESS' && $c['mac'] !== '00:00:00:00:00:00') {
                 $mac = escapeshellarg($c['mac']);
-                @shell_exec("wakeonlan -i 11.11.11.255 {$mac} 2>/dev/null");
+                @shell_exec("wakeonlan -i {$broadcast} {$mac} 2>/dev/null");
                 $count++;
             }
         }
@@ -219,6 +290,7 @@ class LabOverview extends Dashboard
     {
         $count = 0;
         foreach ($this->getClients() as $c) {
+            if (!$c['online']) continue;
             try {
                 Http::timeout(1)->post("http://{$c['ip']}:9898/lock");
                 $count++;
@@ -235,6 +307,7 @@ class LabOverview extends Dashboard
     {
         $count = 0;
         foreach ($this->getClients() as $c) {
+            if (!$c['online']) continue;
             try {
                 Http::timeout(1)->post("http://{$c['ip']}:9898/unlock");
                 $count++;
@@ -251,6 +324,7 @@ class LabOverview extends Dashboard
     {
         $count = 0;
         foreach ($this->getClients() as $c) {
+            if (!$c['online']) continue;
             try {
                 Http::timeout(1)->post("http://{$c['ip']}:9898/open/spmb");
                 $count++;
@@ -267,6 +341,7 @@ class LabOverview extends Dashboard
     {
         $count = 0;
         foreach ($this->getClients() as $c) {
+            if (!$c['online']) continue;
             try {
                 Http::timeout(1)->post("http://{$c['ip']}:9898/open/mycbt");
                 $count++;
@@ -283,6 +358,7 @@ class LabOverview extends Dashboard
     {
         $count = 0;
         foreach ($this->getClients() as $c) {
+            if (!$c['online']) continue;
             try {
                 Http::timeout(1)->post("http://{$c['ip']}:9898/close");
                 $count++;
@@ -299,6 +375,7 @@ class LabOverview extends Dashboard
     {
         $count = 0;
         foreach ($this->getClients() as $c) {
+            if (!$c['online']) continue;
             try {
                 Http::timeout(1)->post("http://{$c['ip']}:9898/restart");
                 $count++;
@@ -315,6 +392,7 @@ class LabOverview extends Dashboard
     {
         $count = 0;
         foreach ($this->getClients() as $c) {
+            if (!$c['online']) continue;
             try {
                 Http::timeout(1)->post("http://{$c['ip']}:9898/shutdown");
                 $count++;
@@ -331,8 +409,9 @@ class LabOverview extends Dashboard
     public function wakeClient(string $mac): void
     {
         if (!empty($mac) && $mac !== '-' && $mac !== 'DISKLESS' && $mac !== '00:00:00:00:00:00') {
+            $broadcast = escapeshellarg(self::detectNetwork()['broadcast']);
             $macArg = escapeshellarg($mac);
-            @shell_exec("wakeonlan -i 11.11.11.255 {$macArg} 2>/dev/null");
+            @shell_exec("wakeonlan -i {$broadcast} {$macArg} 2>/dev/null");
             Notification::make()->title("Sinyal Wake-on-LAN Terkirim ({$mac})")->success()->send();
         } else {
             Notification::make()->title("Alamat MAC belum terdeteksi")->warning()->send();
