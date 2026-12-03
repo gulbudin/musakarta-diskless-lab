@@ -80,6 +80,7 @@ case "$CHOICE" in
     cp -f initrd.img "${TFTP_DIR}/initrd.img"
     chmod 644 "${TFTP_DIR}/vmlinuz" "${TFTP_DIR}/initrd.img" "$TARGET_IMG"
 
+    cd /
     rm -rf "$WORK_DIR"
     if command -v ltsp >/dev/null 2>&1; then
         ltsp initrd

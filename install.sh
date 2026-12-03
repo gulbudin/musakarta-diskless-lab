@@ -282,14 +282,22 @@ php artisan view:clear --quiet
 php artisan config:clear --quiet
 
 # ------------------------------------------------------------------------------
-# 6. APPLY LTSP PATCHES & BUILD LTSP.IMG
+# 6. APPLY LTSP PATCHES, ENSURE CLIENT USER & BUILD LTSP.IMG
 # ------------------------------------------------------------------------------
-echo -e "\n${CYAN}${BOLD}[6/8] Menerapkan Patch LTSP & Membangun ltsp.img...${NC}"
+echo -e "\n${CYAN}${BOLD}[6/8] Menerapkan Patch LTSP, Menyiapkan User Klien (tamu-lab) & Membangun ltsp.img...${NC}"
+
+# Pastikan user tamu-lab ada di server agar ikut masuk ke ltsp.img untuk autologin klien
+if ! id tamu-lab >/dev/null 2>&1; then
+    useradd -m -s /bin/bash -G audio,video,plugdev,netdev tamu-lab
+    echo "tamu-lab:tamu-lab" | chpasswd
+    echo -e "  ${GREEN}✓ User klien 'tamu-lab' dibuat${NC}"
+fi
 
 if [ -f "${SCRIPT_DIR}/configs/patches/patch_dm.py" ]; then
     python3 "${SCRIPT_DIR}/configs/patches/patch_dm.py" 2>/dev/null || true
 fi
 
+cd /root
 ltsp initrd
 
 # ------------------------------------------------------------------------------
