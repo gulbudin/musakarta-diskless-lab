@@ -28,11 +28,13 @@ echo 0 > /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || t
 mkdir -p /etc/sysctl.d
 echo "kernel.apparmor_restrict_unprivileged_userns = 0" > /etc/sysctl.d/99-userns.conf
 
-# 2. Suppress apport crash popups & error reports
+# 2. Suppress apport crash popups & skip 2-minute systemd-networkd-wait-online delay
 systemctl stop apport 2>/dev/null || true
 systemctl disable apport 2>/dev/null || true
 sed -i 's/enabled=1/enabled=0/' /etc/default/apport 2>/dev/null || true
 rm -f /var/crash/* 2>/dev/null || true
+ln -sf /dev/null /etc/systemd/system/systemd-networkd-wait-online.service 2>/dev/null || true
+ln -sf /dev/null /etc/systemd/system/NetworkManager-wait-online.service 2>/dev/null || true
 
 # 3. GDM Autologin directly to tamu-lab with LXQt session
 mkdir -p /etc/gdm3
