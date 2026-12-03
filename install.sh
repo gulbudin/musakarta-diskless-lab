@@ -92,7 +92,6 @@ apt-get install -y \
     nfs-kernel-server \
     nginx \
     squashfs-tools \
-    tftpd-hpa \
     ipxe \
     wakeonlan \
     rsync \
@@ -298,7 +297,7 @@ ltsp initrd
 # ------------------------------------------------------------------------------
 echo -e "\n${CYAN}${BOLD}[7/8] Mengaktifkan & Merestart Seluruh Service Server...${NC}"
 
-systemctl daemon-reload
+# dnsmasq menyediakan TFTP sendiri; matikan tftpd-hpa agar port 69 tidak bentrok`nsystemctl disable --now tftpd-hpa 2>/dev/null || true`nsystemctl daemon-reload
 systemctl enable dnsmasq nfs-kernel-server nginx php${PHP_VER}-fpm
 systemctl restart dnsmasq
 systemctl restart nfs-kernel-server
