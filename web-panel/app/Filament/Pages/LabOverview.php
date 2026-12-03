@@ -182,7 +182,7 @@ class LabOverview extends Dashboard
         $imageFile = '/srv/ltsp/images/lab-master-apps.img';
         $imageReady = file_exists($imageFile);
 
-        $veyonKey = file_exists('/etc/veyon/keys/public/teacher/key') ? 'Aktif' : 'Belum Ada';
+        $veyonKey = file_exists('/etc/veyon/keys/public/musakarta/key') ? 'Aktif' : 'Belum Ada';
 
         return [
             'clients' => $clients,
