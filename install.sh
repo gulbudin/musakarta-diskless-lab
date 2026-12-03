@@ -297,7 +297,11 @@ ltsp initrd
 # ------------------------------------------------------------------------------
 echo -e "\n${CYAN}${BOLD}[7/8] Mengaktifkan & Merestart Seluruh Service Server...${NC}"
 
-# dnsmasq menyediakan TFTP sendiri; matikan tftpd-hpa agar port 69 tidak bentrok`nsystemctl disable --now tftpd-hpa 2>/dev/null || true`nsystemctl daemon-reload
+# dnsmasq menyediakan TFTP sendiri; matikan tftpd-hpa agar port 69 tidak bentrok
+systemctl disable --now tftpd-hpa tftpd-hpa.socket 2>/dev/null || true
+systemctl mask tftpd-hpa 2>/dev/null || true
+pkill in.tftpd 2>/dev/null || true
+systemctl daemon-reload
 systemctl enable dnsmasq nfs-kernel-server nginx php${PHP_VER}-fpm
 systemctl restart dnsmasq
 systemctl restart nfs-kernel-server
