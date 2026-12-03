@@ -40,7 +40,7 @@ php artisan optimize:clear
 chown -R www-data:www-data /opt/lab-panel
 
 echo "=== 6. Merestart Service Nginx & PHP ==="
-systemctl restart php8.3-fpm
+systemctl restart php*-fpm
 systemctl reload nginx
 
 echo "=== UPDATE SELESAI DENGAN SUKSES! 🚀 ==="

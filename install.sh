@@ -100,16 +100,23 @@ apt-get install -y \
     python3 \
     python3-pil \
     python3-tk \
-    php8.3-fpm \
-    php8.3-cli \
-    php8.3-sqlite3 \
-    php8.3-mbstring \
-    php8.3-xml \
-    php8.3-curl \
-    php8.3-zip \
-    php8.3-bcmath \
-    php8.3-intl \
+    php-fpm \
+    php-cli \
+    php-sqlite3 \
+    php-mbstring \
+    php-xml \
+    php-curl \
+    php-zip \
+    php-bcmath \
+    php-intl \
     composer
+
+# Deteksi versi PHP yang terpasang (kompatibel Ubuntu 24.04 / 26.04)
+PHP_VER=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
+echo -e "  PHP terdeteksi: ${BOLD}${PHP_VER}${NC}"
+
+# Server tidak boleh tidur/suspend (penting untuk Ubuntu Desktop)
+systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target 2>/dev/null || true
 
 # ------------------------------------------------------------------------------
 # 3. DIRECTORY STRUCTURE SETUP
@@ -207,6 +214,8 @@ fi
 
 # 5. Nginx VHosts (Port 8090 & Port 8080)
 cp -f "${SCRIPT_DIR}/configs/nginx/lab-panel.conf" /etc/nginx/sites-available/lab-panel
+sed -i "s#php/php[0-9.]*-fpm.sock#php/php${PHP_VER}-fpm.sock#" /etc/nginx/sites-available/lab-panel
+rm -f /etc/nginx/sites-enabled/default
 cp -f "${SCRIPT_DIR}/configs/nginx/ltsp-boot.conf" /etc/nginx/sites-available/ltsp-boot
 
 ln -sf /etc/nginx/sites-available/lab-panel /etc/nginx/sites-enabled/lab-panel
@@ -222,6 +231,17 @@ cp -r "${SCRIPT_DIR}/web-panel/"* /opt/lab-panel/app/
 cp -r "${SCRIPT_DIR}/web-panel/".[!.]* /opt/lab-panel/app/ 2>/dev/null || true
 
 cd /opt/lab-panel/app
+
+# Sesuaikan IP / subnet yang di-hardcode di panel dengan jaringan server ini
+GATEWAY_IP=$(ip route | awk '/default/ {print $3; exit}')
+echo -e "  Menyesuaikan panel ke jaringan ${SUBNET_PREFIX}.0/24 (gateway ${GATEWAY_IP})..."
+find app resources routes -type f \( -name '*.php' \) -print0 | xargs -0 sed -i \
+    -e "s/11\.11\.11\.188/${SERVER_IP}/g" \
+    -e "s/11\.11\.11\.255/${SUBNET_BCAST}/g" \
+    -e "s/11\.11\.11\.182/${SERVER_IP}/g" \
+    -e "s/'11\.11\.11\.1'/'${GATEWAY_IP}'/g" \
+    -e "s/11\.11\.11\./${SUBNET_PREFIX}./g"
+sed -i "s#^APP_URL=.*#APP_URL=http://${SERVER_IP}:8090#" .env.example
 
 if [ ! -f .env ]; then
     cp .env.example .env
@@ -244,6 +264,11 @@ php artisan key:generate --force --quiet
 
 # Database migrations
 php artisan migrate --force --quiet
+
+# Buat akun admin default (idempotent)
+php artisan tinker --execute="\App\Models\User::updateOrCreate(['email'=>'admin@musakarta.sch.id'],['name'=>'Admin Musakarta','password'=>\Illuminate\Support\Facades\Hash::make('P4stibis@')]);" >/dev/null 2>&1 \
+    && echo -e "  ${GREEN}✓ Akun admin@musakarta.sch.id siap${NC}" \
+    || echo -e "  ${YELLOW}⚠ Gagal membuat akun admin, jalankan: php artisan make:filament-user${NC}"
 
 # Set permissions
 chown -R www-data:www-data /opt/lab-panel
@@ -270,10 +295,10 @@ ltsp initrd
 echo -e "\n${CYAN}${BOLD}[7/8] Mengaktifkan & Merestart Seluruh Service Server...${NC}"
 
 systemctl daemon-reload
-systemctl enable dnsmasq nfs-kernel-server nginx php8.3-fpm
+systemctl enable dnsmasq nfs-kernel-server nginx php${PHP_VER}-fpm
 systemctl restart dnsmasq
 systemctl restart nfs-kernel-server
-systemctl restart php8.3-fpm
+systemctl restart php${PHP_VER}-fpm
 systemctl restart nginx
 
 # ------------------------------------------------------------------------------
