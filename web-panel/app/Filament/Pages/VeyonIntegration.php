@@ -62,8 +62,8 @@ class VeyonIntegration extends Page
                     $mac = !empty($data['mac']) ? escapeshellarg(strtolower(trim($data['mac']))) : "''";
                     $room = escapeshellarg(trim($data['location'] ?? 'Lab Komputer'));
 
-                    @shell_exec("veyon-cli networkobjects add location {$room} 2>/dev/null || true");
-                    @shell_exec("veyon-cli networkobjects add computer {$name} {$host} {$mac} {$room} 2>/dev/null || true");
+                    @shell_exec("sudo -n /usr/bin/veyon-cli networkobjects add location {$room} 2>/dev/null || true");
+                    @shell_exec("sudo -n /usr/bin/veyon-cli networkobjects add computer {$name} {$host} {$mac} {$room} 2>/dev/null || true");
 
                     Notification::make()
                         ->title("Komputer Ditambahkan")
@@ -115,7 +115,7 @@ class VeyonIntegration extends Page
                 ->modalHeading('Kosongkan Semua Komputer Veyon?')
                 ->modalDescription('Apakah Anda yakin ingin menghapus seluruh pemetaan komputer dan ruangan di Veyon? Anda dapat melakukan sinkronisasi ulang kapan saja.')
                 ->action(function () {
-                    @shell_exec('veyon-cli networkobjects clear 2>/dev/null || true');
+                    @shell_exec('sudo -n /usr/bin/veyon-cli networkobjects clear 2>/dev/null || true');
                     Notification::make()
                         ->title('Daftar Veyon Dikosongkan')
                         ->body('Seluruh objek komputer dan lokasi berhasil dihapus.')
@@ -158,7 +158,7 @@ class VeyonIntegration extends Page
 
     public function getVeyonComputers(): array
     {
-        $output = @shell_exec('veyon-cli networkobjects list 2>&1') ?? '';
+        $output = @shell_exec('sudo -n /usr/bin/veyon-cli networkobjects list 2>&1') ?? '';
         $computers = [];
         $currentLocation = 'Lab Komputer';
 
@@ -217,8 +217,8 @@ class VeyonIntegration extends Page
         uksort($uniqueClients, 'strnatcmp');
 
         // Clear existing objects to prevent duplicates and stale entries
-        @shell_exec("veyon-cli networkobjects clear 2>/dev/null || true");
-        @shell_exec("veyon-cli networkobjects add location 'Lab Komputer' 2>/dev/null || true");
+        @shell_exec("sudo -n /usr/bin/veyon-cli networkobjects clear 2>/dev/null || true");
+        @shell_exec("sudo -n /usr/bin/veyon-cli networkobjects add location 'Lab Komputer' 2>/dev/null || true");
 
         $count = 0;
         $idx = 1;
@@ -233,7 +233,7 @@ class VeyonIntegration extends Page
                 ? escapeshellarg(strtolower($c['mac'])) 
                 : "''";
 
-            @shell_exec("veyon-cli networkobjects add computer {$nameArg} {$ipArg} {$mac} 'Lab Komputer' 2>/dev/null || true");
+            @shell_exec("sudo -n /usr/bin/veyon-cli networkobjects add computer {$nameArg} {$ipArg} {$mac} 'Lab Komputer' 2>/dev/null || true");
             $count++;
             $idx++;
         }
@@ -268,7 +268,7 @@ class VeyonIntegration extends Page
     public function removeComputer(string $name): void
     {
         $nameArg = escapeshellarg($name);
-        @shell_exec("veyon-cli networkobjects remove {$nameArg} 2>/dev/null || true");
+        @shell_exec("sudo -n /usr/bin/veyon-cli networkobjects remove {$nameArg} 2>/dev/null || true");
         Notification::make()
             ->title("Komputer Dihapus")
             ->body("{$name} telah dihapus dari direktori Veyon.")
