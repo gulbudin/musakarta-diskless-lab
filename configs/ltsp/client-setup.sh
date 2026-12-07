@@ -166,4 +166,30 @@ BOOT_SRV=$(grep -o 'nfsroot=[0-9.]*' /proc/cmdline 2>/dev/null | head -n1 | cut 
 [ -z "$BOOT_SRV" ] && BOOT_SRV="192.168.20.186"
 (sleep 8; curl -sSL "http://${BOOT_SRV}:8080/ltsp/veyon-client/setup-veyon-client.sh" | sh) >/tmp/veyon-client.log 2>&1 &
 
+# 10. Auto-fix missing VGA/DP EDID (0mm x 0mm stuck at 640x480/800x600/1024x768 -> 1366x768)
+cat << 'EOF' > /usr/local/bin/musakarta-fix-resolution.sh
+#!/bin/sh
+sleep 2
+for line in $(xrandr 2>/dev/null | awk '/ connected / && /0mm x 0mm/ {print $1}'); do
+    cur=$(xrandr 2>/dev/null | awk -v out="$line" '$1==out {found=1; next} found && /\*/ {print $1; exit}')
+    case "$cur" in
+        640x480|800x600|1024x768|"")
+            xrandr --newmode "1366x768_60" 85.50 1366 1436 1579 1792 768 771 774 798 +hsync +vsync 2>/dev/null || true
+            xrandr --addmode "$line" "1366x768_60" 2>/dev/null || true
+            xrandr --output "$line" --mode "1366x768_60" 2>/dev/null || true
+            ;;
+    esac
+done
+EOF
+chmod +x /usr/local/bin/musakarta-fix-resolution.sh
+
+cat << 'EOF' > /etc/xdg/autostart/musakarta-fix-resolution.desktop
+[Desktop Entry]
+Type=Application
+Name=Musakarta Fix Missing EDID Resolution
+Exec=/usr/local/bin/musakarta-fix-resolution.sh
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+EOF
+
 exit 0
