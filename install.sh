@@ -158,7 +158,7 @@ tag-if=set:ipxe,tag:ipxe-http,tag:ipxe-menu,tag:ipxe-pxe,tag:ipxe-bzimage
 tag-if=set:ipxe,tag:ipxe-http,tag:ipxe-menu,tag:ipxe-efi
 dhcp-range=set:proxy,${SUBNET_BASE},proxy,255.255.255.0
 log-dhcp
-pxe-service=tag:proxy,tag:!ipxe,X86PC,"LTSP BIOS",ltsp/ipxe.pxe
+pxe-service=tag:proxy,tag:!ipxe,X86PC,"LTSP BIOS",ltsp/undionly.kpxe
 pxe-service=tag:proxy,tag:ipxe,X86PC,"LTSP Linux",ltsp/bridge.ipxe
 dhcp-boot=tag:ipxe,ltsp/bridge.ipxe
 EOF
@@ -184,29 +184,45 @@ chmod +x /etc/ltsp/lab-agent.py
 chmod +x /etc/ltsp/musakarta-lockscreen.py
 [ -f /etc/ltsp/musakarta-exambrowser ] && chmod +x /etc/ltsp/musakarta-exambrowser
 
-# 4. iPXE Boot Scripts (Updated with SERVER_IP)
+# 4. iPXE Boot Scripts (Updated with SERVER_IP & auto-retry)
 cat << EOF > /srv/tftp/ltsp/bridge.ipxe
 #!ipxe
 isset \${proxydhcp/dhcp-server} && set bootserver \${proxydhcp/dhcp-server} || set bootserver \${next-server}
-chain http://\${bootserver}:8080/ltsp/ltsp.ipxe
+:retry_chain
+chain http://\${bootserver}:8080/ltsp/ltsp.ipxe || goto chain_wait
+:chain_wait
+echo Koneksi ke server boot terputus, mencoba ulang dalam 2 detik...
+sleep 2
+goto retry_chain
 EOF
 
 cat << EOF > /srv/tftp/ltsp/ltsp.ipxe
 #!ipxe
-# LTSP iPXE - Silent Instant Boot (SMP Muhammadiyah 1 Jakarta)
+# LTSP iPXE - Resilient Auto-Retry Boot (SMP Muhammadiyah 1 Jakarta)
 
 set img lab-master-apps
 set srv ${SERVER_IP}
 set cmdline_ltsp BOOTIF=01-\${mac:hexhyp}
 set cmdline_method root=/dev/nfs nfsroot=\${srv}:/srv/ltsp ltsp.image=images/\${img}.img loop.max_part=9
-set cmdline \${cmdline_method} \${cmdline_ltsp} 
+set cmdline \${cmdline_method} \${cmdline_ltsp}
 
-kernel http://${SERVER_IP}:8080/ltsp/\${img}/vmlinuz initrd=ltsp.img initrd=initrd.img \${cmdline}
-initrd http://${SERVER_IP}:8080/ltsp/ltsp.img
-initrd http://${SERVER_IP}:8080/ltsp/\${img}/initrd.img
-boot
+:boot_retry
+imgfree
+kernel http://${SERVER_IP}:8080/ltsp/\${img}/vmlinuz initrd=ltsp.img initrd=initrd.img \${cmdline} || goto net_retry
+initrd http://${SERVER_IP}:8080/ltsp/ltsp.img || goto net_retry
+initrd http://${SERVER_IP}:8080/ltsp/\${img}/initrd.img || goto net_retry
+boot || goto net_retry
+
+:net_retry
+echo Unduhan boot terputus, mencoba ulang otomatis dalam 2 detik...
+imgfree
+sleep 2
+goto boot_retry
 EOF
 
+if [ -f /usr/lib/ipxe/undionly.kpxe ]; then
+    cp -f /usr/lib/ipxe/undionly.kpxe /srv/tftp/ltsp/undionly.kpxe
+fi
 if [ -f "${SCRIPT_DIR}/configs/ipxe/ipxe.pxe" ]; then
     cp -f "${SCRIPT_DIR}/configs/ipxe/ipxe.pxe" /srv/tftp/ltsp/ipxe.pxe
 fi
