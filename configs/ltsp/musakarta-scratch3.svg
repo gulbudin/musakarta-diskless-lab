@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="scBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffb32c"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="scShine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="scShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#7c2d12" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle background -->
+  <rect x="14" y="14" width="228" height="228" rx="54" fill="url(#scBg)"/>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="none" stroke="#fef3c7" stroke-opacity="0.55" stroke-width="3"/>
+  <path d="M68 16 H188 A52 52 0 0 1 240 68 V116 Q128 144 16 116 V68 A52 52 0 0 1 68 16 Z" fill="url(#scShine)"/>
+
+  <!-- Scratch puzzle coding block accent at top -->
+  <path d="M52 72 H86 L94 82 H122 L130 72 H204 A14 14 0 0 1 218 86 V178 A14 14 0 0 1 204 192 H130 L122 202 H94 L86 192 H52 A14 14 0 0 1 38 178 V86 A14 14 0 0 1 52 72 Z"
+        fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.45" stroke-width="3"/>
+
+  <!-- Bold playful Scratch "S" letter -->
+  <g filter="url(#scShadow)">
+    <path d="M167 96 C158 84 142 78 124 78 C98 78 82 91 82 110 C82 131 101 138 127 143 C145 147 152 151 152 160 C152 169 142 175 126 175 C110 175 98 169 89 158 L71 174 C84 190 103 198 127 198 C157 198 178 183 178 159 C178 137 161 127 132 121 C114 117 107 114 107 107 C107 99 115 95 127 95 C139 95 149 100 155 108 Z"
+          fill="#ffffff"/>
+  </g>
+
+  <!-- Little "3" badge bottom-right (Scratch 3) -->
+  <circle cx="204" cy="204" r="24" fill="#2563eb" stroke="#ffffff" stroke-width="4"/>
+  <text x="204" y="213" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="800" font-size="26" fill="#ffffff">3</text>
+</svg>

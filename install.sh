@@ -180,6 +180,7 @@ cp -f "${SCRIPT_DIR}/configs/ltsp/ltsp.conf" /etc/ltsp/ltsp.conf
 cp -f "${SCRIPT_DIR}/configs/ltsp/client-setup.sh" /etc/ltsp/client-setup.sh
 cp -f "${SCRIPT_DIR}/configs/ltsp/lab-agent.py" /etc/ltsp/lab-agent.py
 cp -f "${SCRIPT_DIR}/configs/ltsp/musakarta-lockscreen.py" /etc/ltsp/musakarta-lockscreen.py
+cp -f "${SCRIPT_DIR}/configs/ltsp/musakarta-scratch3.svg" /etc/ltsp/musakarta-scratch3.svg 2>/dev/null || true
 cp -f "${SCRIPT_DIR}/configs/ltsp/musakarta-exambrowser" /etc/ltsp/musakarta-exambrowser 2>/dev/null || true
 cp -f "${SCRIPT_DIR}/configs/ltsp/wallpaper.jpg" /etc/ltsp/wallpaper.jpg
 cp -f "${SCRIPT_DIR}/configs/ltsp/wallpaper.jpg" /srv/ltsp/wallpaper_fhd.png

@@ -152,6 +152,14 @@ for cfg in /home/tamu-lab/.config/pcmanfm-qt/lxqt/settings.conf \
 done
 
 # 7. Ensure all Desktop shortcuts are executable and permissions correct
+if [ -f /etc/ltsp/musakarta-scratch3.svg ]; then
+    mkdir -p /usr/share/icons/hicolor/scalable/apps
+    cp -f /etc/ltsp/musakarta-scratch3.svg /usr/share/icons/hicolor/scalable/apps/musakarta-scratch3.svg
+    chmod 644 /usr/share/icons/hicolor/scalable/apps/musakarta-scratch3.svg
+    for sf in /etc/skel/Desktop/scratch3.desktop /home/tamu-lab/Desktop/scratch3.desktop; do
+        [ -f "$sf" ] && sed -i 's|^Icon=.*|Icon=/usr/share/icons/hicolor/scalable/apps/musakarta-scratch3.svg|' "$sf"
+    done
+fi
 chmod +x /etc/skel/Desktop/*.desktop /home/tamu-lab/Desktop/*.desktop 2>/dev/null || true
 chown -R tamu-lab:tamu-lab /home/tamu-lab 2>/dev/null || true
 
