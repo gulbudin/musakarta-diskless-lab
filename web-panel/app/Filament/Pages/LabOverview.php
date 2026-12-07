@@ -5,6 +5,9 @@ namespace App\Filament\Pages;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Dashboard;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use BackedEnum;
 use UnitEnum;
@@ -30,29 +33,31 @@ class LabOverview extends Dashboard
 
     public static function detectNetwork(): array
     {
-        $serverIp = trim((string) @shell_exec("ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if(\$i==\"src\") print \$(i+1)}' | head -n1"));
-        if (empty($serverIp) || !filter_var($serverIp, FILTER_VALIDATE_IP)) {
-            $serverIp = trim((string) @shell_exec("hostname -I 2>/dev/null | awk '{print \$1}'"));
-        }
-        if (empty($serverIp) || !filter_var($serverIp, FILTER_VALIDATE_IP)) {
-            $serverIp = '192.168.20.186';
-        }
+        return Cache::remember('lab_network_info', 60, function () {
+            $serverIp = trim((string) @shell_exec("ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if(\$i==\"src\") print \$(i+1)}' | head -n1"));
+            if (empty($serverIp) || !filter_var($serverIp, FILTER_VALIDATE_IP)) {
+                $serverIp = trim((string) @shell_exec("hostname -I 2>/dev/null | awk '{print \$1}'"));
+            }
+            if (empty($serverIp) || !filter_var($serverIp, FILTER_VALIDATE_IP)) {
+                $serverIp = '192.168.20.186';
+            }
 
-        $gatewayIp = trim((string) @shell_exec("ip -4 route 2>/dev/null | awk '/default/ {print \$3; exit}'"));
-        $parts = explode('.', $serverIp);
-        $prefix = count($parts) === 4 ? "{$parts[0]}.{$parts[1]}.{$parts[2]}." : '192.168.20.';
-        $broadcast = rtrim($prefix, '.') . '.255';
+            $gatewayIp = trim((string) @shell_exec("ip -4 route 2>/dev/null | awk '/default/ {print \$3; exit}'"));
+            $parts = explode('.', $serverIp);
+            $prefix = count($parts) === 4 ? "{$parts[0]}.{$parts[1]}.{$parts[2]}." : '192.168.20.';
+            $broadcast = rtrim($prefix, '.') . '.255';
 
-        if (empty($gatewayIp)) {
-            $gatewayIp = rtrim($prefix, '.') . '.1';
-        }
+            if (empty($gatewayIp)) {
+                $gatewayIp = rtrim($prefix, '.') . '.1';
+            }
 
-        return [
-            'serverIp' => $serverIp,
-            'gatewayIp' => $gatewayIp,
-            'prefix' => $prefix,
-            'broadcast' => $broadcast,
-        ];
+            return [
+                'serverIp' => $serverIp,
+                'gatewayIp' => $gatewayIp,
+                'prefix' => $prefix,
+                'broadcast' => $broadcast,
+            ];
+        });
     }
 
     protected function getHeaderActions(): array
@@ -108,78 +113,98 @@ class LabOverview extends Dashboard
         ];
     }
 
-    public function getClients(): array
+    public function getClients(bool $fresh = false): array
     {
-        $net = self::detectNetwork();
-        $serverIp = $net['serverIp'];
-        $gatewayIp = $net['gatewayIp'];
-        $prefix = $net['prefix'];
-        $broadcast = $net['broadcast'];
+        if ($fresh) {
+            Cache::forget('lab_clients_snapshot');
+        }
 
-        $ips = [];
+        return Cache::remember('lab_clients_snapshot', 3, function () {
+            $net = self::detectNetwork();
+            $serverIp = $net['serverIp'];
+            $gatewayIp = $net['gatewayIp'];
+            $prefix = $net['prefix'];
+            $broadcast = $net['broadcast'];
 
-        // 1. Check NFS mounts
-        if (file_exists('/var/lib/nfs/rmtab')) {
-            $rmtab = file('/var/lib/nfs/rmtab', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-            foreach ($rmtab as $line) {
-                if (preg_match('/^(\d+\.\d+\.\d+\.\d+):/', trim($line), $m)) {
-                    $ip = $m[1];
-                    if ($ip !== $serverIp && $ip !== $gatewayIp && $ip !== $broadcast) {
-                        $ips[$ip] = 'DISKLESS';
+            $ips = [];
+
+            // 1. Check NFS mounts from rmtab (fast local file read)
+            if (file_exists('/var/lib/nfs/rmtab')) {
+                $rmtab = file('/var/lib/nfs/rmtab', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+                foreach ($rmtab as $line) {
+                    if (preg_match('/^(\d+\.\d+\.\d+\.\d+):/', trim($line), $m)) {
+                        $ip = $m[1];
+                        if ($ip !== $serverIp && $ip !== $gatewayIp && $ip !== $broadcast) {
+                            $ips[$ip] = 'DISKLESS';
+                        }
                     }
                 }
             }
-        }
 
-        // 2. Check showmount fallback
-        $showmount = @shell_exec('showmount -a 2>/dev/null');
-        if ($showmount) {
-            foreach (explode("\n", $showmount) as $line) {
-                if (preg_match('/(\d+\.\d+\.\d+\.\d+):/', $line, $m)) {
-                    $ip = $m[1];
-                    if ($ip !== $serverIp && $ip !== $gatewayIp && $ip !== $broadcast) {
-                        $ips[$ip] = 'DISKLESS';
+            // 2. Fallback to showmount only if rmtab yielded nothing
+            if (empty($ips)) {
+                $showmount = @shell_exec('showmount -a 2>/dev/null');
+                if ($showmount) {
+                    foreach (explode("\n", $showmount) as $line) {
+                        if (preg_match('/(\d+\.\d+\.\d+\.\d+):/', $line, $m)) {
+                            $ip = $m[1];
+                            if ($ip !== $serverIp && $ip !== $gatewayIp && $ip !== $broadcast) {
+                                $ips[$ip] = 'DISKLESS';
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        // 3. Match MAC from ARP table & discover lab clients in same subnet
-        $arpMacs = [];
-        if (file_exists('/proc/net/arp')) {
-            $lines = file('/proc/net/arp', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-            foreach (array_slice($lines, 1) as $line) {
-                $parts = preg_split('/\s+/', trim($line));
-                if (isset($parts[0], $parts[3]) && $parts[3] !== '00:00:00:00:00:00') {
-                    $arpMacs[$parts[0]] = strtoupper($parts[3]);
+            // 3. Match MAC from ARP table & discover lab clients in same subnet
+            $arpMacs = [];
+            if (file_exists('/proc/net/arp')) {
+                $lines = file('/proc/net/arp', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+                foreach (array_slice($lines, 1) as $line) {
+                    $parts = preg_split('/\s+/', trim($line));
+                    if (isset($parts[0], $parts[3]) && $parts[3] !== '00:00:00:00:00:00') {
+                        $arpMacs[$parts[0]] = strtoupper($parts[3]);
+                    }
                 }
             }
-        }
 
-        foreach ($arpMacs as $ip => $mac) {
-            if (str_starts_with($ip, $prefix) &&
-                $ip !== $gatewayIp &&
-                $ip !== $serverIp &&
-                $ip !== $broadcast) {
-                if (!isset($ips[$ip]) || $ips[$ip] === 'DISKLESS') {
-                    $ips[$ip] = $mac;
+            foreach ($arpMacs as $ip => $mac) {
+                if (str_starts_with($ip, $prefix) &&
+                    $ip !== $gatewayIp &&
+                    $ip !== $serverIp &&
+                    $ip !== $broadcast) {
+                    if (!isset($ips[$ip]) || $ips[$ip] === 'DISKLESS') {
+                        $ips[$ip] = $mac;
+                    }
                 }
             }
-        }
 
-        uksort($ips, 'strnatcmp');
+            uksort($ips, 'strnatcmp');
 
-        // Probe status for all candidate IPs
-        $rawClients = [];
-        foreach ($ips as $ip => $fallbackMac) {
-            $online = false;
-            $app = 'Standby / Offline';
-            $hostname = '';
-            $mac = $arpMacs[$ip] ?? ($fallbackMac !== 'DISKLESS' ? $fallbackMac : '-');
+            // 4. Probe ALL candidate IPs concurrently in parallel (curl_multi via Http::pool)
+            $responses = [];
+            if (!empty($ips)) {
+                $responses = Http::pool(function (Pool $pool) use ($ips) {
+                    $reqs = [];
+                    foreach ($ips as $ip => $_mac) {
+                        $reqs[$ip] = $pool->as($ip)
+                            ->connectTimeout(0.3)
+                            ->timeout(0.35)
+                            ->get("http://{$ip}:9898/status");
+                    }
+                    return $reqs;
+                });
+            }
 
-            try {
-                $resp = Http::timeout(0.3)->get("http://{$ip}:9898/status");
-                if ($resp->successful()) {
+            $rawClients = [];
+            foreach ($ips as $ip => $fallbackMac) {
+                $online = false;
+                $app = 'Standby / Offline';
+                $hostname = '';
+                $mac = $arpMacs[$ip] ?? ($fallbackMac !== 'DISKLESS' ? $fallbackMac : '-');
+
+                $resp = $responses[$ip] ?? null;
+                if ($resp instanceof Response && $resp->successful()) {
                     $online = true;
                     $data = $resp->json();
                     $app = $data['app'] ?? 'Desktop Aktif';
@@ -187,55 +212,88 @@ class LabOverview extends Dashboard
                         $hostname = strtoupper($data['hostname']);
                     }
                 }
-            } catch (\Exception $e) {}
 
-            $rawClients[] = [
-                'name' => $hostname,
-                'ip' => $ip,
-                'mac' => $mac,
-                'online' => $online,
-                'app' => $app,
-            ];
-        }
+                $rawClients[] = [
+                    'name' => $hostname,
+                    'ip' => $ip,
+                    'mac' => $mac,
+                    'online' => $online,
+                    'app' => $app,
+                ];
+            }
 
-        // Deduplicate by MAC address (keep online IP over stale PXE/DHCP IP for same MAC)
-        $byMac = [];
-        $noMac = [];
-        foreach ($rawClients as $c) {
-            $mac = $c['mac'];
-            if ($mac !== '-' && $mac !== '00:00:00:00:00:00') {
-                if (!isset($byMac[$mac])) {
-                    $byMac[$mac] = $c;
-                } elseif ($c['online'] && !$byMac[$mac]['online']) {
-                    $byMac[$mac] = $c;
+            // Deduplicate by MAC address (keep online IP over stale PXE/DHCP IP for same MAC)
+            $byMac = [];
+            $noMac = [];
+            foreach ($rawClients as $c) {
+                $mac = $c['mac'];
+                if ($mac !== '-' && $mac !== '00:00:00:00:00:00') {
+                    if (!isset($byMac[$mac])) {
+                        $byMac[$mac] = $c;
+                    } elseif ($c['online'] && !$byMac[$mac]['online']) {
+                        $byMac[$mac] = $c;
+                    }
+                } else {
+                    $noMac[] = $c;
                 }
-            } else {
-                $noMac[] = $c;
+            }
+
+            $merged = array_merge(array_values($byMac), $noMac);
+
+            // Sort: Online clients first, then numerically by IP
+            usort($merged, function ($a, $b) {
+                if ($a['online'] !== $b['online']) {
+                    return $a['online'] ? -1 : 1;
+                }
+                return strnatcmp($a['ip'], $b['ip']);
+            });
+
+            // Assign sequential fallback PC names for offline clients without hostname
+            $clients = [];
+            $counter = 1;
+            foreach ($merged as $c) {
+                if (empty($c['name'])) {
+                    $c['name'] = sprintf('PC-%02d', $counter);
+                }
+                $clients[] = $c;
+                $counter++;
+            }
+
+            return $clients;
+        });
+    }
+
+    protected function broadcastToOnline(string $path): int
+    {
+        $onlineIps = [];
+        foreach ($this->getClients() as $c) {
+            if (!empty($c['online']) && !empty($c['ip'])) {
+                $onlineIps[] = $c['ip'];
             }
         }
+        if (empty($onlineIps)) {
+            return 0;
+        }
 
-        $merged = array_merge(array_values($byMac), $noMac);
-
-        // Sort: Online clients first, then numerically by IP
-        usort($merged, function ($a, $b) {
-            if ($a['online'] !== $b['online']) {
-                return $a['online'] ? -1 : 1;
+        $responses = Http::pool(function (Pool $pool) use ($onlineIps, $path) {
+            $reqs = [];
+            foreach ($onlineIps as $ip) {
+                $reqs[$ip] = $pool->as($ip)
+                    ->connectTimeout(0.5)
+                    ->timeout(1.0)
+                    ->post("http://{$ip}:9898{$path}");
             }
-            return strnatcmp($a['ip'], $b['ip']);
+            return $reqs;
         });
 
-        // Assign sequential fallback PC names for offline clients without hostname
-        $clients = [];
-        $counter = 1;
-        foreach ($merged as $c) {
-            if (empty($c['name'])) {
-                $c['name'] = sprintf('PC-%02d', $counter);
+        $count = 0;
+        foreach ($responses as $resp) {
+            if ($resp instanceof Response && $resp->successful()) {
+                $count++;
             }
-            $clients[] = $c;
-            $counter++;
         }
-
-        return $clients;
+        Cache::forget('lab_clients_snapshot');
+        return $count;
     }
 
     public function getViewData(): array
@@ -288,14 +346,7 @@ class LabOverview extends Dashboard
 
     public function lockAll(): void
     {
-        $count = 0;
-        foreach ($this->getClients() as $c) {
-            if (!$c['online']) continue;
-            try {
-                Http::timeout(1)->post("http://{$c['ip']}:9898/lock");
-                $count++;
-            } catch (\Exception $e) {}
-        }
+        $count = $this->broadcastToOnline('/lock');
         Notification::make()
             ->title("Layar Seluruh Klien Dikunci")
             ->body("Perintah lock screen terkirim ke {$count} komputer lab aktif.")
@@ -305,14 +356,7 @@ class LabOverview extends Dashboard
 
     public function unlockAll(): void
     {
-        $count = 0;
-        foreach ($this->getClients() as $c) {
-            if (!$c['online']) continue;
-            try {
-                Http::timeout(1)->post("http://{$c['ip']}:9898/unlock");
-                $count++;
-            } catch (\Exception $e) {}
-        }
+        $count = $this->broadcastToOnline('/unlock');
         Notification::make()
             ->title("Kunci Seluruh Layar Dibuka")
             ->body("Perintah unlock screen terkirim ke {$count} komputer lab.")
@@ -322,14 +366,7 @@ class LabOverview extends Dashboard
 
     public function openSpmbAll(): void
     {
-        $count = 0;
-        foreach ($this->getClients() as $c) {
-            if (!$c['online']) continue;
-            try {
-                Http::timeout(1)->post("http://{$c['ip']}:9898/open/spmb");
-                $count++;
-            } catch (\Exception $e) {}
-        }
+        $count = $this->broadcastToOnline('/open/spmb');
         Notification::make()
             ->title("SPMB CBT Diluncurkan")
             ->body("Perintah buka portal SPMB terkirim ke {$count} klien aktif.")
@@ -339,14 +376,7 @@ class LabOverview extends Dashboard
 
     public function openMycbtAll(): void
     {
-        $count = 0;
-        foreach ($this->getClients() as $c) {
-            if (!$c['online']) continue;
-            try {
-                Http::timeout(1)->post("http://{$c['ip']}:9898/open/mycbt");
-                $count++;
-            } catch (\Exception $e) {}
-        }
+        $count = $this->broadcastToOnline('/open/mycbt');
         Notification::make()
             ->title("MyCBT Siswa Diluncurkan")
             ->body("Perintah buka portal MyCBT terkirim ke {$count} klien aktif.")
@@ -356,14 +386,7 @@ class LabOverview extends Dashboard
 
     public function closeExambroAll(): void
     {
-        $count = 0;
-        foreach ($this->getClients() as $c) {
-            if (!$c['online']) continue;
-            try {
-                Http::timeout(1)->post("http://{$c['ip']}:9898/close");
-                $count++;
-            } catch (\Exception $e) {}
-        }
+        $count = $this->broadcastToOnline('/close');
         Notification::make()
             ->title("ExamBrowser Ditutup")
             ->body("ExamBrowser berhasil ditutup di {$count} klien. Desktop kembali normal.")
@@ -373,14 +396,7 @@ class LabOverview extends Dashboard
 
     public function restartAll(): void
     {
-        $count = 0;
-        foreach ($this->getClients() as $c) {
-            if (!$c['online']) continue;
-            try {
-                Http::timeout(1)->post("http://{$c['ip']}:9898/restart");
-                $count++;
-            } catch (\Exception $e) {}
-        }
+        $count = $this->broadcastToOnline('/restart');
         Notification::make()
             ->title("Perintah Restart Terkirim")
             ->body("Restart terkirim ke {$count} PC klien.")
@@ -390,14 +406,7 @@ class LabOverview extends Dashboard
 
     public function shutdownAll(): void
     {
-        $count = 0;
-        foreach ($this->getClients() as $c) {
-            if (!$c['online']) continue;
-            try {
-                Http::timeout(1)->post("http://{$c['ip']}:9898/shutdown");
-                $count++;
-            } catch (\Exception $e) {}
-        }
+        $count = $this->broadcastToOnline('/shutdown');
         Notification::make()
             ->title("Perintah Shutdown Terkirim")
             ->body("Perintah matikan daya terkirim ke {$count} PC klien.")
