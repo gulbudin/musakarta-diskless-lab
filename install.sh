@@ -160,6 +160,8 @@ dhcp-range=set:proxy,${SUBNET_BASE},proxy,255.255.255.0
 log-dhcp
 pxe-service=tag:proxy,tag:!ipxe,X86PC,"LTSP BIOS",ltsp/undionly.kpxe
 pxe-service=tag:proxy,tag:ipxe,X86PC,"LTSP Linux",ltsp/bridge.ipxe
+pxe-service=tag:proxy,tag:!ipxe,X86-64_EFI,"LTSP UEFI",ltsp/snponly.efi
+pxe-service=tag:proxy,tag:ipxe,X86-64_EFI,"LTSP Linux UEFI",ltsp/bridge.ipxe
 dhcp-boot=tag:ipxe,ltsp/bridge.ipxe
 EOF
 
@@ -222,6 +224,9 @@ EOF
 
 if [ -f /usr/lib/ipxe/undionly.kpxe ]; then
     cp -f /usr/lib/ipxe/undionly.kpxe /srv/tftp/ltsp/undionly.kpxe
+fi
+if [ -f /usr/lib/ipxe/snponly.efi ]; then
+    cp -f /usr/lib/ipxe/snponly.efi /srv/tftp/ltsp/snponly.efi
 fi
 if [ -f "${SCRIPT_DIR}/configs/ipxe/ipxe.pxe" ]; then
     cp -f "${SCRIPT_DIR}/configs/ipxe/ipxe.pxe" /srv/tftp/ltsp/ipxe.pxe
