@@ -54,7 +54,11 @@ menuentry "Musakarta Diskless Lab - Network Boot (${SERVER_IP})" {
 }
 EOF
 
-grub-mkrescue -o "${OUT_DIR}/musakarta-ipxe-boot.iso" "$WORK_IPXE" -- -V "MUSAKARTA_IPXE" >/dev/null 2>&1
+grub-mkrescue -o "${OUT_DIR}/musakarta-ipxe-boot.iso" "$WORK_IPXE" -V "MUSAKARTA_IPXE" 2>&1 | tail -n 5
+if [ ! -f "${OUT_DIR}/musakarta-ipxe-boot.iso" ]; then
+    echo "ERROR: Failed to build musakarta-ipxe-boot.iso"
+    exit 1
+fi
 rm -rf "$WORK_IPXE"
 echo "  [OK] ${OUT_DIR}/musakarta-ipxe-boot.iso ($(du -h "${OUT_DIR}/musakarta-ipxe-boot.iso" | awk '{print $1}'))"
 
@@ -109,7 +113,11 @@ menuentry "Musakarta Lab Komputer - Network Boot via Server (${SERVER_IP})" {
 EOF
 
 # Build hybrid BIOS+UEFI ISO with ISO9660 Level 3 (supports >4GB single file)
-grub-mkrescue -o "${OUT_DIR}/musakarta-lab-live.iso" "$WORK_LIVE" -- -iso-level 3 -V "MUSAKARTA_LIVE" >/dev/null 2>&1
+grub-mkrescue -o "${OUT_DIR}/musakarta-lab-live.iso" "$WORK_LIVE" -iso-level 3 -V "MUSAKARTA_LIVE" 2>&1 | tail -n 5
+if [ ! -f "${OUT_DIR}/musakarta-lab-live.iso" ]; then
+    echo "ERROR: Failed to build musakarta-lab-live.iso"
+    exit 1
+fi
 rm -rf "$WORK_LIVE"
 
 # Generate SHA256SUMS for download verification
