@@ -149,6 +149,8 @@ dhcp-match=set:X86-64_EFI,option:client-arch,9
 dhcp-mac=set:rpi,b8:27:eb:*:*:*
 dhcp-mac=set:rpi,dc:a6:32:*:*:*
 dhcp-mac=set:rpi,e4:5f:01:*:*:*
+# Gigabyte legacy BIOS PXE ROMs have broken UNDI RX with undionly.kpxe; serve native ipxe.pxe for them
+dhcp-mac=set:gigabyte,90:2b:34:*:*:*
 dhcp-match=set:ipxe-http,175,19
 dhcp-match=set:ipxe-menu,175,39
 dhcp-match=set:ipxe-pxe,175,33
@@ -158,7 +160,8 @@ tag-if=set:ipxe,tag:ipxe-http,tag:ipxe-menu,tag:ipxe-pxe,tag:ipxe-bzimage
 tag-if=set:ipxe,tag:ipxe-http,tag:ipxe-menu,tag:ipxe-efi
 dhcp-range=set:proxy,${SUBNET_BASE},proxy,255.255.255.0
 log-dhcp
-pxe-service=tag:proxy,tag:!ipxe,X86PC,"LTSP BIOS",ltsp/undionly.kpxe
+pxe-service=tag:proxy,tag:!ipxe,tag:gigabyte,X86PC,"LTSP BIOS",ltsp/ipxe.pxe
+pxe-service=tag:proxy,tag:!ipxe,tag:!gigabyte,X86PC,"LTSP BIOS",ltsp/undionly.kpxe
 pxe-service=tag:proxy,tag:ipxe,X86PC,"LTSP Linux",ltsp/bridge.ipxe
 pxe-service=tag:proxy,tag:!ipxe,X86-64_EFI,"LTSP UEFI",ltsp/snponly.efi
 pxe-service=tag:proxy,tag:ipxe,X86-64_EFI,"LTSP Linux UEFI",ltsp/bridge.ipxe
