@@ -165,11 +165,10 @@ IPXE
 write_windows_anbk_ipxe() {
     cat << 'IPXE' > /srv/tftp/ltsp/ltsp.ipxe
 #!ipxe
-# Musakarta iPXE - Mode: WINDOWS 10 ANBK DISKLESS (iSCSI SAN Boot)
+# Musakarta iPXE - Mode: WINDOWS 10 ANBK DISKLESS (Per-MAC iSCSI SAN Boot)
 
 set keep-san 1
-# Map client to dedicated iSCSI slot via HTTP allocator (fallback slot 01)
-chain http://${SERVER_IP}:8080/anbk/slot.ipxe?mac=\${mac:hexhyp}&ip=\${ip} || goto fallback_slot
+chain http://${SERVER_IP}:8090/anbk/slot.ipxe?mac=\${mac:hexhyp}&ip=\${ip} || goto fallback_slot
 
 :fallback_slot
 echo Memuat Windows 10 ANBK via iSCSI (${SERVER_IP})...
@@ -203,10 +202,32 @@ esac
 EOF
 chmod 755 /usr/local/bin/musakarta-boot-mode
 
-echo "=== [4/4] Status ==="
+echo "=== [4/4] Menyiapkan direktori upload ANBK, izin sudoers Panel Admin, & limit upload 256MB ==="
+mkdir -p /srv/tftp/anbk
+chown -R www-data:www-data /srv/tftp/anbk
+chmod 755 /srv/tftp/anbk
+
+cat << 'SUDOEOF' > /etc/sudoers.d/lab-panel-anbk
+www-data ALL=(root) NOPASSWD: /usr/local/bin/musakarta-boot-mode, /usr/local/bin/musakarta-anbk-iscsi
+SUDOEOF
+chmod 0440 /etc/sudoers.d/lab-panel-anbk
+visudo -cf /etc/sudoers.d/lab-panel-anbk
+
+# Ensure Nginx :8090 & PHP-FPM accept up to 256MB Exambrowser ANBK .zip uploads
+if [ -f /etc/nginx/sites-available/lab-panel ] && ! grep -q "client_max_body_size" /etc/nginx/sites-available/lab-panel; then
+    sed -i '/server_name _;/a \    client_max_body_size 256M;' /etc/nginx/sites-available/lab-panel
+    nginx -t && systemctl reload nginx
+fi
+for ini in /etc/php/*/fpm/conf.d; do
+    if [ -d "$ini" ]; then
+        printf "upload_max_filesize = 256M\npost_max_size = 264M\n" > "${ini}/99-musakarta-anbk.ini"
+    fi
+done
+systemctl reload php8.3-fpm 2>/dev/null || true
+
 echo "linux" > "$BOOT_MODE_FILE"
 echo "[OK] Pondasi iSCSI Windows ANBK terpasang (Default boot tetap: LINUX LTSP)."
 echo "Setelah win10-anbk-master.raw diunggah ke ${MASTER_IMG}, jalankan:"
 echo "  sudo musakarta-anbk-iscsi provision 30"
-echo "  sudo musakarta-boot-mode windows-anbk   # untuk beralih ke mode ANBK"
+echo "  sudo musakarta-boot-mode windows-anbk   # atau lewat Panel Admin :8090 -> Konfigurasi CBT & ANBK"
 echo "  sudo musakarta-boot-mode linux          # untuk kembali ke mode Linux harian"

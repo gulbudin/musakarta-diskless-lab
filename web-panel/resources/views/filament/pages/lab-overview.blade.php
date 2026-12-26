@@ -486,6 +486,14 @@
                         Buka SPMB
                     </x-filament::button>
 
+                    <x-filament::button size="sm" color="info" icon="heroicon-o-arrow-down-tray" wire:click="syncAnbkAll">
+                        Sync ANBK
+                    </x-filament::button>
+
+                    <x-filament::button size="sm" color="success" icon="heroicon-o-window" wire:click="openAnbkAll">
+                        Buka ANBK
+                    </x-filament::button>
+
                     <x-filament::button size="sm" color="gray" icon="heroicon-o-x-circle" wire:click="closeExambroAll">
                         Tutup ExamBro
                     </x-filament::button>

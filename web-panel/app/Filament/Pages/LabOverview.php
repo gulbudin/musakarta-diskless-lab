@@ -384,6 +384,26 @@ class LabOverview extends Dashboard
             ->send();
     }
 
+    public function syncAnbkAll(): void
+    {
+        $count = $this->broadcastToOnline('/sync-anbk');
+        Notification::make()
+            ->title("Sync Exambrowser ANBK Terkirim")
+            ->body("Perintah sinkronisasi paket ANBK dari server terkirim ke {$count} klien aktif.")
+            ->info()
+            ->send();
+    }
+
+    public function openAnbkAll(): void
+    {
+        $count = $this->broadcastToOnline('/open/anbk');
+        Notification::make()
+            ->title("Exambrowser ANBK Diluncurkan")
+            ->body("Perintah buka Exambrowser ANBK terkirim serentak ke {$count} klien aktif.")
+            ->success()
+            ->send();
+    }
+
     public function closeExambroAll(): void
     {
         $count = $this->broadcastToOnline('/close');

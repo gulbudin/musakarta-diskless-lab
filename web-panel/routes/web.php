@@ -32,3 +32,56 @@ Route::get('/admin/local-autologin', function (Request $request) {
 });
 
 Route::get('/client-screen/{ip}', [ClientScreenController::class, 'getScreen']);
+
+// Dynamic per-MAC iSCSI slot allocator for Windows 10 ANBK Diskless (slots 01..30)
+Route::get('/anbk/slot.ipxe', function (Request $request) {
+    $mac = strtolower(preg_replace('/[^a-f0-9:-]/i', '', (string) $request->query('mac', '')));
+    $net = \App\Filament\Pages\LabOverview::detectNetwork();
+    $serverIp = $net['serverIp'];
+    $iqnPrefix = 'iqn.2026-12.id.sch.smpmusakarta';
+    $maxSlots = 30;
+
+    $mapFile = storage_path('app/anbk_iscsi_slots.json');
+    $map = [];
+    if (file_exists($mapFile)) {
+        $map = json_decode((string) @file_get_contents($mapFile), true) ?: [];
+    }
+
+    $slotNum = 1;
+    if ($mac !== '') {
+        if (isset($map[$mac])) {
+            $slotNum = (int) $map[$mac];
+        } else {
+            $used = array_values($map);
+            for ($i = 1; $i <= $maxSlots; $i++) {
+                if (!in_array($i, $used, true)) {
+                    $slotNum = $i;
+                    break;
+                }
+            }
+            $map[$mac] = $slotNum;
+            @file_put_contents($mapFile, json_encode($map, JSON_PRETTY_PRINT), LOCK_EX);
+        }
+    }
+
+    $slotStr = sprintf('%02d', $slotNum);
+    $iqn = "{$iqnPrefix}:anbk-pc-{$slotStr}";
+
+    $script = implode("\n", [
+        '#!ipxe',
+        "echo =======================================================",
+        "echo   MUSAKARTA WINDOWS 10 ANBK - SLOT #{$slotStr}",
+        "echo   Target: {$iqn}",
+        "echo =======================================================",
+        'set keep-san 1',
+        ":retry_san",
+        "sanboot iscsi:{$serverIp}:::1:{$iqn} || goto wait_san",
+        ":wait_san",
+        "echo Gagal konek iSCSI slot {$slotStr}, mencoba ulang dalam 3 detik...",
+        "sleep 3",
+        "goto retry_san",
+        "",
+    ]);
+
+    return response($script, 200, ['Content-Type' => 'text/plain; charset=utf-8']);
+});
