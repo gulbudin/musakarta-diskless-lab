@@ -173,7 +173,7 @@ Write-Host "`n[6/7] Mengatur Auto-Login 'Siswa' & skrip Hostname Unik per IP..."
 $winlogon = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"
 Set-ItemProperty -Path $winlogon -Name "AutoAdminLogon" -Value "1"
 Set-ItemProperty -Path $winlogon -Name "DefaultUserName" -Value "Siswa"
-Set-ItemProperty -Path $winlogon -Name "DefaultPassword" -Value ""
+Set-ItemProperty -Path $winlogon -Name "DefaultPassword" -Value "musakarta"
 
 # Startup script to set unique NetBIOS hostname from last IPv4 octet (e.g., ANBK-172) without reboot loop
 New-Item -ItemType Directory -Force -Path "C:\Musakarta" | Out-Null
