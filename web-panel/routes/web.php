@@ -36,8 +36,13 @@ Route::get('/client-screen/{ip}', [ClientScreenController::class, 'getScreen']);
 // Dynamic per-MAC iSCSI slot allocator for Windows 10 ANBK Diskless (slots 01..30)
 Route::get('/anbk/slot.ipxe', function (Request $request) {
     $mac = strtolower(preg_replace('/[^a-f0-9:-]/i', '', (string) $request->query('mac', '')));
-    $net = \App\Filament\Pages\LabOverview::detectNetwork();
-    $serverIp = $net['serverIp'];
+    $reqHost = $request->getHost();
+    if (filter_var($reqHost, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && $reqHost !== '127.0.0.1') {
+        $serverIp = $reqHost;
+    } else {
+        $net = \App\Filament\Pages\LabOverview::detectNetwork();
+        $serverIp = $net['serverIp'];
+    }
     $iqnPrefix = 'iqn.2026-12.id.sch.smpmusakarta';
     $maxSlots = 30;
 
@@ -75,7 +80,7 @@ Route::get('/anbk/slot.ipxe', function (Request $request) {
         "echo =======================================================",
         'set keep-san 1',
         ":retry_san",
-        "sanboot iscsi:{$serverIp}:::1:{$iqn} || goto wait_san",
+        "sanboot iscsi:{$serverIp}:::0:{$iqn} || goto wait_san",
         ":wait_san",
         "echo Gagal konek iSCSI slot {$slotStr}, mencoba ulang dalam 3 detik...",
         "sleep 3",

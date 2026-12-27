@@ -9,7 +9,14 @@
 
 set -e
 
-SERVER_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' | head -n1)
+SERVER_IP="${ANBK_SERVER_IP:-}"
+if [ -z "$SERVER_IP" ]; then
+    if ip -4 addr show | grep -q "192\.168\.20\.186/"; then
+        SERVER_IP="192.168.20.186"
+    else
+        SERVER_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' | head -n1)
+    fi
+fi
 [ -z "$SERVER_IP" ] && SERVER_IP="192.168.20.186"
 
 WIN_DIR="/srv/windows-anbk"
@@ -45,13 +52,17 @@ IQN_PREFIX="iqn.2026-12.id.sch.smpmusakarta"
 SNAP_SIZE_MB=4096
 
 ensure_master_loop() {
-    if [ ! -f "$MASTER_IMG" ]; then
+    if [ -b "$MASTER_IMG" ]; then
+        MASTER_LOOP=$(readlink -f "$MASTER_IMG")
+        blockdev --setro "$MASTER_LOOP" 2>/dev/null || true
+    elif [ -f "$MASTER_IMG" ]; then
+        MASTER_LOOP=$(losetup -j "$MASTER_IMG" | awk -F: '{print $1; exit}')
+        if [ -z "$MASTER_LOOP" ]; then
+            MASTER_LOOP=$(losetup -f --show -r "$MASTER_IMG")
+        fi
+    else
         echo "ERROR: Master image tidak ditemukan di $MASTER_IMG"
         exit 1
-    fi
-    MASTER_LOOP=$(losetup -j "$MASTER_IMG" | awk -F: '{print $1; exit}')
-    if [ -z "$MASTER_LOOP" ]; then
-        MASTER_LOOP=$(losetup -f --show -r "$MASTER_IMG")
     fi
     MASTER_SECTORS=$(blockdev --getsz "$MASTER_LOOP")
 }
@@ -172,7 +183,7 @@ chain http://${SERVER_IP}:8090/anbk/slot.ipxe?mac=\${mac:hexhyp}&ip=\${ip} || go
 
 :fallback_slot
 echo Memuat Windows 10 ANBK via iSCSI (${SERVER_IP})...
-sanboot iscsi:${SERVER_IP}:::1:${IQN_PREFIX}:anbk-pc-01 || goto retry_win
+sanboot iscsi:${SERVER_IP}:::0:${IQN_PREFIX}:anbk-pc-01 || goto retry_win
 
 :retry_win
 echo Gagal menyambung iSCSI Windows ANBK, mencoba ulang dalam 3 detik...
