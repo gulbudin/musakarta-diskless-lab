@@ -20,18 +20,18 @@ $AnbkDir = "C:\ANBK"
 $SyncScript = "C:\Musakarta\sync-anbk.ps1"
 
 function Find-AnbkExe {
-    $exe = Get-ChildItem -Path $AnbkDir -Filter "*.exe" -Recurse -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match "exam|anbk|cbt" -and $_.Name -notmatch "unins|setup" } |
-        Select-Object -First 1
+    $exe = Get-ChildItem -Path $AnbkDir -Filter "ExamBrowser.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $exe) {
-        $exe = Get-ChildItem -Path $AnbkDir -Filter "*.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        $exe = Get-ChildItem -Path $AnbkDir -Filter "*.exe" -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match "exambro|anbk" -and $_.Name -notmatch "unins|setup|service|cam" } |
+            Select-Object -First 1
     }
     return $exe
 }
 
 function Get-ActiveApp {
     $procs = Get-Process -ErrorAction SilentlyContinue | Select-Object -ExpandProperty ProcessName
-    if ($procs -match "Exambro|ExamBrowser|SEB|SafeExam") { return "Exambrowser ANBK" }
+    if ($procs -match "ExamBrowser|Exambro|runningexam|elekbrowser|SEB|SafeExam") { return "Exambrowser ANBK" }
     if ($procs -contains "chrome") { return "Google Chrome" }
     if ($procs -contains "msedge") { return "Microsoft Edge" }
     return "Windows ANBK (Idle)"
@@ -100,7 +100,7 @@ while ($listener.IsListening) {
                 }
                 "/close" {
                     Get-Process -ErrorAction SilentlyContinue | Where-Object {
-                        $_.ProcessName -match "Exambro|ExamBrowser|chrome|msedge"
+                        $_.ProcessName -match "ExamBrowser|Exambro|runningexam|ExamServices|ExamCam|elekbrowser|chrome|msedge"
                     } | Stop-Process -Force -ErrorAction SilentlyContinue
                     $result["action"] = "closed"
                 }

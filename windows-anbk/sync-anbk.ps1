@@ -15,19 +15,24 @@ New-Item -ItemType Directory -Force -Path $AnbkDir | Out-Null
 
 # Helper: create Desktop shortcut for the detected Exambrowser .exe
 function Update-AnbkShortcut {
-    $exe = Get-ChildItem -Path $AnbkDir -Filter "*.exe" -Recurse |
-        Where-Object { $_.Name -match "exam|anbk|cbt" -and $_.Name -notmatch "unins|setup" } |
-        Select-Object -First 1
+    $exe = Get-ChildItem -Path $AnbkDir -Filter "ExamBrowser.exe" -Recurse | Select-Object -First 1
     if (-not $exe) {
-        $exe = Get-ChildItem -Path $AnbkDir -Filter "*.exe" -Recurse | Select-Object -First 1
+        $exe = Get-ChildItem -Path $AnbkDir -Filter "*.exe" -Recurse |
+            Where-Object { $_.Name -match "exambro|anbk" -and $_.Name -notmatch "unins|setup|service|cam" } |
+            Select-Object -First 1
     }
     if ($exe) {
         $ws = New-Object -ComObject WScript.Shell
         $sc = $ws.CreateShortcut("C:\Users\Public\Desktop\Exambrowser ANBK.lnk")
         $sc.TargetPath = $exe.FullName
         $sc.WorkingDirectory = $exe.DirectoryName
+        $sc.IconLocation = "$($exe.FullName),0"
         $sc.Description = "Jalankan Exambrowser Client ANBK"
         $sc.Save()
+        # Ensure ExamBrowser.exe runs elevated (required by Kemendikdasmen ANBK)
+        $compat = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers"
+        New-Item -Path $compat -Force -ErrorAction SilentlyContinue | Out-Null
+        Set-ItemProperty -Path $compat -Name $exe.FullName -Value "~ RUNASADMIN" -Type String -ErrorAction SilentlyContinue
         return $exe.FullName
     }
     return $null
