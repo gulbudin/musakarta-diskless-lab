@@ -15,21 +15,15 @@ Write-Host "==============================================================" -For
 # ------------------------------------------------------------------------------
 Write-Host "`n[1/7] Mengaktifkan layanan & registry iSCSI SAN Boot (anti-BSOD 0x7B)..." -ForegroundColor Yellow
 
-# Ensure MSiSCSI service starts automatically and at Boot stage (Start=0)
+# Ensure MSiSCSI service starts automatically (user-mode) & iScsiPrt kernel driver at Boot (Start=0)
 Set-Service -Name MSiSCSI -StartupType Automatic -ErrorAction SilentlyContinue
 Start-Service -Name MSiSCSI -ErrorAction SilentlyContinue
 
 $bootCriticalServices = @(
     "HKLM:\SYSTEM\CurrentControlSet\Services\iScsiPrt",
-    "HKLM:\SYSTEM\CurrentControlSet\Services\MSiSCSI",
     "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip",
     "HKLM:\SYSTEM\CurrentControlSet\Services\NDIS",
-    "HKLM:\SYSTEM\CurrentControlSet\Services\NetBT",
-    "HKLM:\SYSTEM\CurrentControlSet\Services\nsiproxy",
-    "HKLM:\SYSTEM\CurrentControlSet\Services\tdx",
-    "HKLM:\SYSTEM\CurrentControlSet\Services\AFD",
     "HKLM:\SYSTEM\CurrentControlSet\Services\wfplwfs",
-    "HKLM:\SYSTEM\CurrentControlSet\Services\tcpipreg",
     "HKLM:\SYSTEM\CurrentControlSet\Services\storahci",
     "HKLM:\SYSTEM\CurrentControlSet\Services\pciide"
 )
@@ -43,6 +37,10 @@ foreach ($regPath in $bootCriticalServices) {
     }
 }
 Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\iScsiPrt" -Name "Group" -Value "SCSI miniport" -Type String -Force -ErrorAction SilentlyContinue
+# Keep kernel drivers in non-paged RAM and disable pagefile on iSCSI disk (prevents 0xD1 DRIVER_IRQL_NOT_LESS_OR_EQUAL!)
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" -Name "DisablePagingExecutive" -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" -Name "PagingFiles" -Value @() -Type MultiString -Force -ErrorAction SilentlyContinue
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" -Name "ExistingPageFiles" -Value @() -Type MultiString -Force -ErrorAction SilentlyContinue
 
 # Disable DHCP address release on shutdown (prevents iSCSI hang during shutdown/reboot)
 New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters" `
@@ -146,18 +144,13 @@ Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\P
 Disable-ComputerRestore -Drive "C:\" -ErrorAction SilentlyContinue
 vssadmin delete shadows /all /quiet 2>$null | Out-Null
 
-# Small safety Pagefile (1024 MB - 1536 MB) for 4 GB RAM clients
+# Disable Pagefile on iSCSI volume (CRITICAL: pagefile.sys over iSCSI triggers 0xD1 BSOD on Windows 10!)
 $cs = Get-WmiObject Win32_ComputerSystem -ErrorAction SilentlyContinue
 if ($cs) {
     $cs.AutomaticManagedPagefile = $false
     $cs.Put() | Out-Null
 }
-$pf = Get-WmiObject Win32_PageFileSetting -ErrorAction SilentlyContinue
-if ($pf) {
-    $pf.InitialSize = 1024
-    $pf.MaximumSize = 1536
-    $pf.Put() | Out-Null
-}
+Get-WmiObject Win32_PageFileSetting -ErrorAction SilentlyContinue | ForEach-Object { $_.Delete() }
 
 # ------------------------------------------------------------------------------
 # 5. DEFENDER EXCLUSIONS FOR ANBK + VISUAL PERFORMANCE TUNING

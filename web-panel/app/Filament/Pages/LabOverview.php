@@ -34,7 +34,18 @@ class LabOverview extends Dashboard
     public static function detectNetwork(): array
     {
         return Cache::remember('lab_network_info', 60, function () {
-            $serverIp = trim((string) @shell_exec("ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if(\$i==\"src\") print \$(i+1)}' | head -n1"));
+            $serverIp = '';
+            // Prefer dedicated lab interface configured in dnsmasq (critical for 2-NIC servers/VMs)
+            $labIface = trim((string) @shell_exec("grep -hE '^interface=' /etc/dnsmasq.d/*.conf 2>/dev/null | head -n1 | cut -d= -f2"));
+            if ($labIface !== '' && preg_match('/^[a-zA-Z0-9._-]+$/', $labIface)) {
+                $ifaceIp = trim((string) @shell_exec("ip -4 addr show dev " . escapeshellarg($labIface) . " 2>/dev/null | awk '/inet / {sub(/\\/.*/, \"\", \$2); print \$2; exit}'"));
+                if (filter_var($ifaceIp, FILTER_VALIDATE_IP)) {
+                    $serverIp = $ifaceIp;
+                }
+            }
+            if ($serverIp === '') {
+                $serverIp = trim((string) @shell_exec("ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if(\$i==\"src\") print \$(i+1)}' | head -n1"));
+            }
             if (empty($serverIp) || !filter_var($serverIp, FILTER_VALIDATE_IP)) {
                 $serverIp = trim((string) @shell_exec("hostname -I 2>/dev/null | awk '{print \$1}'"));
             }
@@ -188,8 +199,8 @@ class LabOverview extends Dashboard
                     $reqs = [];
                     foreach ($ips as $ip => $_mac) {
                         $reqs[$ip] = $pool->as($ip)
-                            ->connectTimeout(0.3)
-                            ->timeout(0.35)
+                            ->connectTimeout(0.4)
+                            ->timeout(0.9)
                             ->get("http://{$ip}:9898/status");
                     }
                     return $reqs;
@@ -279,9 +290,9 @@ class LabOverview extends Dashboard
             $reqs = [];
             foreach ($onlineIps as $ip) {
                 $reqs[$ip] = $pool->as($ip)
-                    ->connectTimeout(0.5)
-                    ->timeout(1.0)
-                    ->post("http://{$ip}:9898{$path}");
+                    ->connectTimeout(0.8)
+                    ->timeout(2.5)
+                    ->post("http://{$ip}:9898{$path}", ['ok' => true]);
             }
             return $reqs;
         });
@@ -450,7 +461,7 @@ class LabOverview extends Dashboard
     public function lockClient(string $ip): void
     {
         try {
-            Http::timeout(1)->post("http://{$ip}:9898/lock");
+            Http::timeout(2.5)->post("http://{$ip}:9898/lock", ['ok' => true]);
             Notification::make()->title("Layar {$ip} Berhasil Dikunci")->warning()->send();
         } catch (\Exception $e) {
             Notification::make()->title("Gagal mengunci {$ip}")->danger()->send();
@@ -460,7 +471,7 @@ class LabOverview extends Dashboard
     public function unlockClient(string $ip): void
     {
         try {
-            Http::timeout(1)->post("http://{$ip}:9898/unlock");
+            Http::timeout(2.5)->post("http://{$ip}:9898/unlock", ['ok' => true]);
             Notification::make()->title("Kunci Layar {$ip} Dibuka")->success()->send();
         } catch (\Exception $e) {
             Notification::make()->title("Gagal membuka kunci {$ip}")->danger()->send();
@@ -470,7 +481,7 @@ class LabOverview extends Dashboard
     public function openSpmbClient(string $ip): void
     {
         try {
-            Http::timeout(1)->post("http://{$ip}:9898/open/spmb");
+            Http::timeout(2.5)->post("http://{$ip}:9898/open/spmb", ['ok' => true]);
             Notification::make()->title("SPMB dibuka di {$ip}")->success()->send();
         } catch (\Exception $e) {
             Notification::make()->title("Gagal menghubungi {$ip}")->danger()->send();
@@ -480,7 +491,7 @@ class LabOverview extends Dashboard
     public function openMycbtClient(string $ip): void
     {
         try {
-            Http::timeout(1)->post("http://{$ip}:9898/open/mycbt");
+            Http::timeout(2.5)->post("http://{$ip}:9898/open/mycbt", ['ok' => true]);
             Notification::make()->title("MyCBT dibuka di {$ip}")->success()->send();
         } catch (\Exception $e) {
             Notification::make()->title("Gagal menghubungi {$ip}")->danger()->send();
@@ -490,7 +501,7 @@ class LabOverview extends Dashboard
     public function closeExambroClient(string $ip): void
     {
         try {
-            Http::timeout(1)->post("http://{$ip}:9898/close");
+            Http::timeout(2.5)->post("http://{$ip}:9898/close", ['ok' => true]);
             Notification::make()->title("ExamBrowser ditutup di {$ip}")->warning()->send();
         } catch (\Exception $e) {
             Notification::make()->title("Gagal menghubungi {$ip}")->danger()->send();
@@ -500,7 +511,7 @@ class LabOverview extends Dashboard
     public function restartClient(string $ip): void
     {
         try {
-            Http::timeout(1)->post("http://{$ip}:9898/restart");
+            Http::timeout(2.5)->post("http://{$ip}:9898/restart", ['ok' => true]);
             Notification::make()->title("Restart dikirim ke {$ip}")->danger()->send();
         } catch (\Exception $e) {
             Notification::make()->title("Gagal menghubungi {$ip}")->danger()->send();
@@ -510,7 +521,7 @@ class LabOverview extends Dashboard
     public function shutdownClient(string $ip): void
     {
         try {
-            Http::timeout(1)->post("http://{$ip}:9898/shutdown");
+            Http::timeout(2.5)->post("http://{$ip}:9898/shutdown", ['ok' => true]);
             Notification::make()->title("Shutdown dikirim ke {$ip}")->danger()->send();
         } catch (\Exception $e) {
             Notification::make()->title("Gagal menghubungi {$ip}")->danger()->send();

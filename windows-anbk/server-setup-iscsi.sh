@@ -95,6 +95,7 @@ create_slot() {
     targetcli /iscsi create "$iqn" >/dev/null
     targetcli "/iscsi/${iqn}/tpg1/luns" create "/backstores/block/${dm_name}" >/dev/null
     targetcli "/iscsi/${iqn}/tpg1" set attribute authentication=0 demo_mode_write_protect=0 generate_node_acls=1 cache_dynamic_acls=1 >/dev/null
+    targetcli "/iscsi/${iqn}/tpg1" set parameter ImmediateData=No InitialR2T=Yes MaxRecvDataSegmentLength=65536 MaxXmitDataSegmentLength=65536 FirstBurstLength=65536 MaxBurstLength=65536 >/dev/null
 }
 
 case "${1:-status}" in
