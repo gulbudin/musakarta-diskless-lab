@@ -20,20 +20,29 @@ Set-Service -Name MSiSCSI -StartupType Automatic -ErrorAction SilentlyContinue
 Start-Service -Name MSiSCSI -ErrorAction SilentlyContinue
 
 $bootCriticalServices = @(
+    "HKLM:\SYSTEM\CurrentControlSet\Services\iScsiPrt",
     "HKLM:\SYSTEM\CurrentControlSet\Services\MSiSCSI",
     "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip",
     "HKLM:\SYSTEM\CurrentControlSet\Services\NDIS",
     "HKLM:\SYSTEM\CurrentControlSet\Services\NetBT",
     "HKLM:\SYSTEM\CurrentControlSet\Services\nsiproxy",
     "HKLM:\SYSTEM\CurrentControlSet\Services\tdx",
+    "HKLM:\SYSTEM\CurrentControlSet\Services\AFD",
+    "HKLM:\SYSTEM\CurrentControlSet\Services\wfplwfs",
+    "HKLM:\SYSTEM\CurrentControlSet\Services\tcpipreg",
     "HKLM:\SYSTEM\CurrentControlSet\Services\storahci",
     "HKLM:\SYSTEM\CurrentControlSet\Services\pciide"
 )
 foreach ($regPath in $bootCriticalServices) {
     if (Test-Path $regPath) {
         Set-ItemProperty -Path $regPath -Name "Start" -Value 0 -Type DWord -ErrorAction SilentlyContinue
+        # CRITICAL on Windows 10: remove StartOverride so winload.exe honors Start=0 (prevents 0x7B reboot loop!)
+        if (Test-Path "$regPath\StartOverride") {
+            Remove-Item -Path "$regPath\StartOverride" -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 }
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\iScsiPrt" -Name "Group" -Value "SCSI miniport" -Type String -Force -ErrorAction SilentlyContinue
 
 # Disable DHCP address release on shutdown (prevents iSCSI hang during shutdown/reboot)
 New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters" `
@@ -64,12 +73,15 @@ if (Test-Path "C:\Drivers") {
     Write-Host "  [INFO] Folder C:\Drivers dibuat. Salin ekstrak driver Realtek RTL8111/8168 & Intel HD ke sana lalu jalankan ulang." -ForegroundColor DarkYellow
 }
 
-# Ensure Realtek/Intel NIC drivers (if already in registry) start at Boot (Start=0) for iSCSI boot
+# Ensure Realtek/Intel NIC drivers (if already in registry) start at Boot (Start=0) without StartOverride
 Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Services" -ErrorAction SilentlyContinue | Where-Object {
-    $_.PSChildName -match "^(rt640x64|rt640x86|rtux64w10|e1dexpress|e1i65x64|e1r65x64|e1cexpress)$"
+    $_.PSChildName -match "^(rt640x64|rt640x86|rtux64w10|E1G60|E1G6032E|e1dexpress|e1i65x64|e1r65x64|e1cexpress)$"
 } | ForEach-Object {
     Write-Host "  Set Boot Start=0 untuk driver NIC: $($_.PSChildName)"
     Set-ItemProperty -Path $_.PSPath -Name "Start" -Value 0 -Type DWord -ErrorAction SilentlyContinue
+    if (Test-Path "$($_.PSPath)\StartOverride") {
+        Remove-Item -Path "$($_.PSPath)\StartOverride" -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
 
 # ------------------------------------------------------------------------------
