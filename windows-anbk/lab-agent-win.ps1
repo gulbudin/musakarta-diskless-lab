@@ -93,9 +93,13 @@ while ($listener.IsListening) {
                 }
                 "/sync-anbk" {
                     if (Test-Path $SyncScript) {
-                        $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $SyncScript 2>&1 | Out-String
-                        $result["action"] = "synced"
-                        $result["output"] = $out.Trim()
+                        $vbs = "C:\Musakarta\run-hidden.vbs"
+                        if (Test-Path $vbs) {
+                            Start-Process -FilePath "wscript.exe" -ArgumentList "//B", "//Nologo", "`"$vbs`"", "`"$SyncScript`"", "-Force" -WindowStyle Hidden
+                        } else {
+                            Start-Process -FilePath "powershell.exe" -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", "`"$SyncScript`"", "-Force" -WindowStyle Hidden
+                        }
+                        $result["action"] = "sync_started"
                     }
                 }
                 "/close" {
