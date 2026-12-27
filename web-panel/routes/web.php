@@ -72,10 +72,15 @@ Route::get('/anbk/slot.ipxe', function (Request $request) {
     $slotStr = sprintf('%02d', $slotNum);
     $iqn = "{$iqnPrefix}:anbk-pc-{$slotStr}";
 
+    // Auto-reset this client's ephemeral dm-snapshot on every PXE boot (true DeepFreeze/diskless clean start!)
+    if ($mac !== '' && $request->query('noreset') !== '1') {
+        @shell_exec("sudo -n /usr/bin/flock -w 10 /tmp/anbk-slot-{$slotStr}.lock /usr/local/bin/musakarta-anbk-iscsi reset " . escapeshellarg($slotStr) . " >/dev/null 2>&1");
+    }
+
     $script = implode("\n", [
         '#!ipxe',
         "echo =======================================================",
-        "echo   MUSAKARTA WINDOWS 10 ANBK - SLOT #{$slotStr}",
+        "echo   MUSAKARTA WINDOWS 10 ANBK - SLOT #{$slotStr} (AUTO-RESET)",
         "echo   Target: {$iqn}",
         "echo =======================================================",
         'set keep-san 1',
