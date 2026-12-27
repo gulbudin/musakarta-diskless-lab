@@ -74,7 +74,8 @@ Route::get('/anbk/slot.ipxe', function (Request $request) {
 
     // Auto-reset this client's ephemeral dm-snapshot on every PXE boot (true DeepFreeze/diskless clean start!)
     if ($mac !== '' && $request->query('noreset') !== '1') {
-        @shell_exec("sudo -n /usr/bin/flock -w 10 /tmp/anbk-slot-{$slotStr}.lock /usr/local/bin/musakarta-anbk-iscsi reset " . escapeshellarg($slotStr) . " >/dev/null 2>&1");
+        $lockFile = storage_path("app/anbk-slot-{$slotStr}.lock");
+        @shell_exec('/usr/bin/flock -w 10 ' . escapeshellarg($lockFile) . ' sudo -n /usr/local/bin/musakarta-anbk-iscsi reset ' . escapeshellarg($slotStr) . ' >/dev/null 2>&1');
     }
 
     $script = implode("\n", [
