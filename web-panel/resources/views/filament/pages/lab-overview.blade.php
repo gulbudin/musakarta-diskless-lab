@@ -144,6 +144,24 @@
             gap: 6px;
             margin-bottom: 8px;
         }
+        .overview-eco-title {
+            font-size: 15.5px;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+        }
+        .dark .overview-eco-title {
+            color: #f8fafc;
+        }
+        .overview-eco-desc {
+            font-size: 12.5px;
+            color: #64748b;
+            margin: 6px 0 0 0;
+            line-height: 1.45;
+        }
+        .dark .overview-eco-desc {
+            color: #a1a1aa;
+        }
         .overview-eco-btns {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -379,14 +397,14 @@
                             <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #0d9488;">Pusmendik</span>
                             <x-filament::badge color="info" size="sm">Asesmen Nasional</x-filament::badge>
                         </div>
-                        <h4 style="font-size: 15.5px; font-weight: 700; color: #0f172a; margin: 0;" class="dark:text-white">ANBK & Exambro Client</h4>
-                        <p style="font-size: 12.5px; color: #64748b; margin: 6px 0 0 0; line-height: 1.45;">
+                        <h4 class="overview-eco-title">ANBK & Exambro Client</h4>
+                        <p class="overview-eco-desc">
                             Aplikasi Safe ExamBrowser Kiosk Mode untuk ANBK Daring / Semi-Daring (CBT Sync).
                         </p>
                     </div>
 
                     <div style="padding-top: 12px; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 8px;">
-                        <a href="https://anbk.kemdikbud.go.id" target="_blank" style="display: inline-flex; width: 100%; box-sizing: border-box; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px; background: #0d9488; color: #ffffff; border-radius: 8px; font-size: 12.5px; font-weight: 600; text-decoration: none;">
+                        <a href="https://anbk.kemendikdasmen.go.id" target="_blank" style="display: inline-flex; width: 100%; box-sizing: border-box; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px; background: #0d9488; color: #ffffff; border-radius: 8px; font-size: 12.5px; font-weight: 600; text-decoration: none;">
                             <x-filament::icon icon="heroicon-o-arrow-top-right-on-square" class="w-4 h-4" />
                             <span>Buka Portal Resmi ANBK</span>
                         </a>
@@ -404,8 +422,8 @@
                             <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #4f46e5;">Ujian Sekolah</span>
                             <x-filament::badge color="primary" size="sm">Musakarta CBT</x-filament::badge>
                         </div>
-                        <h4 style="font-size: 15.5px; font-weight: 700; color: #0f172a; margin: 0;" class="dark:text-white">Portal MyCBT & SPMB</h4>
-                        <p style="font-size: 12.5px; color: #64748b; margin: 6px 0 0 0; line-height: 1.45;">
+                        <h4 class="overview-eco-title">Portal MyCBT & SPMB</h4>
+                        <p class="overview-eco-desc">
                             Luncurkan ujian sekolah atau tes seleksi murid baru serentak ke seluruh monitor siswa.
                         </p>
                     </div>
@@ -432,8 +450,8 @@
                             <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #d97706;">Kurikulum TIK</span>
                             <x-filament::badge color="warning" size="sm">Informatika</x-filament::badge>
                         </div>
-                        <h4 style="font-size: 15.5px; font-weight: 700; color: #0f172a; margin: 0;" class="dark:text-white">Praktikum Coding & Kreatif</h4>
-                        <p style="font-size: 12.5px; color: #64748b; margin: 6px 0 0 0; line-height: 1.45;">
+                        <h4 class="overview-eco-title">Praktikum Coding & Kreatif</h4>
+                        <p class="overview-eco-desc">
                             Scratch 3, Godot, Blender, LibreOffice, GIMP, Inkscape, dan Geany siap digunakan siswa.
                         </p>
                     </div>

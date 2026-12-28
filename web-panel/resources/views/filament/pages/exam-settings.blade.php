@@ -137,6 +137,14 @@
             align-items: center;
             gap: 10px;
         }
+        .es-mode-title {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .dark .es-mode-title {
+            color: #f8fafc;
+        }
     </style>
 
     <div class="es-stack">
@@ -153,7 +161,7 @@
                 <div class="es-mode-card {{ $bootMode === 'linux' ? 'is-active-linux' : '' }}">
                     <div>
                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                            <strong style="font-size: 14.5px; color: #0f172a;" class="dark:text-white">Linux Diskless Lab (Harian &amp; MyCBT)</strong>
+                            <strong class="es-mode-title">Linux Diskless Lab (Harian &amp; MyCBT)</strong>
                             @if ($bootMode === 'linux')
                                 <x-filament::badge color="info">AKTIF SAAT INI</x-filament::badge>
                             @else
@@ -179,7 +187,7 @@
                 <div class="es-mode-card {{ $bootMode === 'windows-anbk' ? 'is-active-win' : '' }}">
                     <div>
                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                            <strong style="font-size: 14.5px; color: #0f172a;" class="dark:text-white">Windows 10 LTSC (Mode Ujian ANBK)</strong>
+                            <strong class="es-mode-title">Windows 10 Pro 22H2 (Mode Ujian ANBK)</strong>
                             @if ($bootMode === 'windows-anbk')
                                 <x-filament::badge color="success">AKTIF SAAT INI</x-filament::badge>
                             @elseif ($winImageReady)
@@ -189,7 +197,7 @@
                             @endif
                         </div>
                         <p class="es-help" style="margin-top: 6px;">
-                            Wallpaper Hijau Zamrud • iSCSI SAN Boot auto-reset bersih tiap restart, ramah RAM 4 GB (61 servis), Veyon Master &amp; Lab Agent :9898 aktif.
+                            Wallpaper Biru Musakarta • iSCSI SAN Boot auto-reset bersih tiap restart, ramah RAM 4 GB (64 servis nonaktif), Veyon Master &amp; Lab Agent :9898 aktif.
                         </p>
                     </div>
                     <div class="es-btn-row">
