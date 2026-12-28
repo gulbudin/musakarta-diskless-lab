@@ -345,7 +345,7 @@
 
                     <div class="es-kiosk-row">
                         <div>
-                            <div style="font-size: 13.5px; font-weight: 700; color: #0f172a;" class="dark:text-white">Mode True Kiosk Fullscreen</div>
+                            <div class="es-mode-title" style="font-size: 13.5px;">Mode True Kiosk Fullscreen</div>
                             <p class="es-help" style="margin-top: 2px;">Mencegah siswa membuka tab lain, klik kanan, tombol minimize/close, dan shortcut sistem.</p>
                         </div>
                         <x-filament::badge color="success">Aktif Otomatis</x-filament::badge>
