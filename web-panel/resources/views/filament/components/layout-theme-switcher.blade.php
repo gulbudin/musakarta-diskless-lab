@@ -5,7 +5,7 @@
         sidebar: document.documentElement.getAttribute('data-sidebar-theme') || 'default',
         topbar: document.documentElement.getAttribute('data-topbar-theme') || 'default',
         swatches: [
-            { id: 'default', label: 'Default',     bg: 'linear-gradient(135deg, #ffffff 50%, #1e293b 50%)', check: '#0d9488' },
+            { id: 'default', label: 'Default (Biru)', bg: '#1e3a8a', check: '#ffffff' },
             { id: 'navy',    label: 'Navy',        bg: '#0f172a', check: '#ffffff' },
             { id: 'indigo',  label: 'Indigo',      bg: '#1e1b4b', check: '#ffffff' },
             { id: 'slate',   label: 'Slate Gelap', bg: '#1e293b', check: '#ffffff' },

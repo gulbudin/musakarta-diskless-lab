@@ -44,8 +44,24 @@
 <style>
 /* ==========================================================================
    SIDEBAR COLOR TOKENS (CSS Custom Properties)
-   Default theme ("default") intentionally has NO overrides (100% native Filament)
+   Default theme ("default") uses Musakarta Royal Blue (#1e3a8a)
    ========================================================================== */
+html[data-sidebar-theme="default"] {
+    --sb-bg: #1e3a8a;
+    --sb-border: rgba(191, 219, 254, 0.20);
+    --sb-brand: #ffffff;
+    --sb-brand-sub: #bfdbfe;
+    --sb-group-label: #bfdbfe;
+    --sb-text: #eff6ff;
+    --sb-icon: #bfdbfe;
+    --sb-hover-bg: rgba(255, 255, 255, 0.12);
+    --sb-hover-text: #ffffff;
+    --sb-active-bg: rgba(56, 189, 248, 0.24);
+    --sb-active-text: #ffffff;
+    --sb-active-icon: #7dd3fc;
+    --sb-ring: rgba(125, 211, 252, 0.42);
+}
+
 html[data-sidebar-theme="navy"] {
     --sb-bg: #0f172a;
     --sb-border: rgba(148, 163, 184, 0.16);
@@ -129,6 +145,18 @@ html[data-sidebar-theme="sky"] {
 /* ==========================================================================
    TOPBAR (HEADBAR) COLOR TOKENS (CSS Custom Properties)
    ========================================================================== */
+html[data-topbar-theme="default"] {
+    --tb-bg: #1e3a8a;
+    --tb-border: rgba(191, 219, 254, 0.22);
+    --tb-brand: #ffffff;
+    --tb-brand-sub: #bfdbfe;
+    --tb-text: #eff6ff;
+    --tb-icon: #dbeafe;
+    --tb-hover-bg: rgba(255, 255, 255, 0.14);
+    --tb-active-bg: rgba(56, 189, 248, 0.24);
+    --tb-active-text: #ffffff;
+}
+
 html[data-topbar-theme="navy"] {
     --tb-bg: #0f172a;
     --tb-border: rgba(148, 163, 184, 0.20);
@@ -192,102 +220,102 @@ html[data-topbar-theme="sky"] {
 /* ==========================================================================
    SINGLE SHARED SIDEBAR RULESET (Higher specificity than .dark .fi-sidebar)
    ========================================================================== */
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar {
+html[data-sidebar-theme] .fi-sidebar,
+html.dark[data-sidebar-theme] .fi-sidebar {
     background-color: var(--sb-bg) !important;
     border-inline-end: 1px solid var(--sb-border) !important;
     box-shadow: none !important;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar-header,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar-header {
+html[data-sidebar-theme] .fi-sidebar-header,
+html.dark[data-sidebar-theme] .fi-sidebar-header {
     background-color: var(--sb-bg) !important;
     border-bottom: 1px solid var(--sb-border) !important;
     --tw-ring-color: transparent !important;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-logo,
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-brand-title,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-logo,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-brand-title {
+html[data-sidebar-theme] .fi-sidebar .fi-logo,
+html[data-sidebar-theme] .fi-sidebar .fi-brand-title,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-logo,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-brand-title {
     color: var(--sb-brand) !important;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-brand-subtitle,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-brand-subtitle {
+html[data-sidebar-theme] .fi-sidebar .fi-brand-subtitle,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-brand-subtitle {
     color: var(--sb-brand-sub) !important;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-group-label,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-group-label {
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-group-label,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-group-label {
     color: var(--sb-group-label) !important;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-group-btn .fi-icon,
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-group-collapse-btn,
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn .fi-icon,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-group-btn .fi-icon,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-group-collapse-btn,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn .fi-icon {
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-group-btn .fi-icon,
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-group-collapse-btn,
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn .fi-icon,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-group-btn .fi-icon,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-group-collapse-btn,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn .fi-icon {
     color: var(--sb-icon) !important;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-btn,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-btn {
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-btn,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-btn {
     color: var(--sb-text) !important;
     transition: background-color 120ms ease, color 120ms ease;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-label,
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-database-notifications-btn-label,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-label,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-database-notifications-btn-label {
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-label,
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-database-notifications-btn-label,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-label,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-database-notifications-btn-label {
     color: var(--sb-text) !important;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-icon,
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-btn > .fi-icon,
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-database-notifications-btn .fi-icon,
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar > .fi-sidebar-header .fi-icon-btn,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-icon,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-btn > .fi-icon,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-database-notifications-btn .fi-icon,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar > .fi-sidebar-header .fi-icon-btn {
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-icon,
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-btn > .fi-icon,
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-database-notifications-btn .fi-icon,
+html[data-sidebar-theme] .fi-sidebar > .fi-sidebar-header .fi-icon-btn,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-icon,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-btn > .fi-icon,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-database-notifications-btn .fi-icon,
+html.dark[data-sidebar-theme] .fi-sidebar > .fi-sidebar-header .fi-icon-btn {
     color: var(--sb-icon) !important;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-btn:hover,
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-btn:focus-visible,
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-database-notifications-btn:hover,
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn:hover,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-btn:hover,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-btn:focus-visible,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-database-notifications-btn:hover,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn:hover {
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-btn:hover,
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-btn:focus-visible,
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-database-notifications-btn:hover,
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn:hover,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-btn:hover,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-btn:focus-visible,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-database-notifications-btn:hover,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-group-dropdown-trigger-btn:hover {
     background-color: var(--sb-hover-bg) !important;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-btn:hover .fi-sidebar-item-label,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item-btn:hover .fi-sidebar-item-label {
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-btn:hover .fi-sidebar-item-label,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-item-btn:hover .fi-sidebar-item-label {
     color: var(--sb-hover-text) !important;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
     background-color: var(--sb-active-bg) !important;
     box-shadow: inset 0 0 0 1px var(--sb-ring);
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label {
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label {
     color: var(--sb-active-text) !important;
     font-weight: 600;
 }
 
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-icon,
-html[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-icon,
-html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-icon,
+html[data-sidebar-theme] .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-icon,
+html.dark[data-sidebar-theme] .fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
     color: var(--sb-active-icon) !important;
 }
 
@@ -295,84 +323,84 @@ html.dark[data-sidebar-theme]:not([data-sidebar-theme="default"]) .fi-sidebar .f
    SINGLE SHARED TOPBAR (HEADBAR) RULESET
    Higher specificity than .dark .fi-topbar; strictly preserves .fi-dropdown-panel
    ========================================================================== */
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar {
+html[data-topbar-theme] .fi-topbar,
+html.dark[data-topbar-theme] .fi-topbar {
     background-color: var(--tb-bg) !important;
     border-bottom: 1px solid var(--tb-border) !important;
     --tw-ring-color: transparent !important;
 }
 
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-logo,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-brand-title,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-logo,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-brand-title {
+html[data-topbar-theme] .fi-topbar .fi-logo,
+html[data-topbar-theme] .fi-topbar .fi-brand-title,
+html.dark[data-topbar-theme] .fi-topbar .fi-logo,
+html.dark[data-topbar-theme] .fi-topbar .fi-brand-title {
     color: var(--tb-brand) !important;
 }
 
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-brand-subtitle,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-brand-subtitle {
+html[data-topbar-theme] .fi-topbar .fi-brand-subtitle,
+html.dark[data-topbar-theme] .fi-topbar .fi-brand-subtitle {
     color: var(--tb-brand-sub) !important;
 }
 
 /* Topbar buttons & icons (strictly excluding popup dropdown panels!) */
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-sidebar-btn,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-sidebar-btn,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-collapse-sidebar-btn,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-collapse-sidebar-btn,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-database-notifications-btn,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-sidebar-btn .fi-icon,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-sidebar-btn .fi-icon,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-collapse-sidebar-btn .fi-icon,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-collapse-sidebar-btn .fi-icon,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-database-notifications-btn .fi-icon,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item-btn > .fi-icon,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-user-menu-trigger,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-user-menu-trigger-text,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-sidebar-btn,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-sidebar-btn,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-collapse-sidebar-btn,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-collapse-sidebar-btn,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-database-notifications-btn,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-sidebar-btn .fi-icon,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-sidebar-btn .fi-icon,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-collapse-sidebar-btn .fi-icon,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-collapse-sidebar-btn .fi-icon,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-database-notifications-btn .fi-icon,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item-btn > .fi-icon,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-user-menu-trigger,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-user-menu-trigger-text {
+html[data-topbar-theme] .fi-topbar .fi-topbar-open-sidebar-btn,
+html[data-topbar-theme] .fi-topbar .fi-topbar-close-sidebar-btn,
+html[data-topbar-theme] .fi-topbar .fi-topbar-open-collapse-sidebar-btn,
+html[data-topbar-theme] .fi-topbar .fi-topbar-close-collapse-sidebar-btn,
+html[data-topbar-theme] .fi-topbar .fi-topbar-database-notifications-btn,
+html[data-topbar-theme] .fi-topbar .fi-topbar-open-sidebar-btn .fi-icon,
+html[data-topbar-theme] .fi-topbar .fi-topbar-close-sidebar-btn .fi-icon,
+html[data-topbar-theme] .fi-topbar .fi-topbar-open-collapse-sidebar-btn .fi-icon,
+html[data-topbar-theme] .fi-topbar .fi-topbar-close-collapse-sidebar-btn .fi-icon,
+html[data-topbar-theme] .fi-topbar .fi-topbar-database-notifications-btn .fi-icon,
+html[data-topbar-theme] .fi-topbar .fi-topbar-item-btn > .fi-icon,
+html[data-topbar-theme] .fi-topbar .fi-user-menu-trigger,
+html[data-topbar-theme] .fi-topbar .fi-user-menu-trigger-text,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-open-sidebar-btn,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-close-sidebar-btn,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-open-collapse-sidebar-btn,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-close-collapse-sidebar-btn,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-database-notifications-btn,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-open-sidebar-btn .fi-icon,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-close-sidebar-btn .fi-icon,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-open-collapse-sidebar-btn .fi-icon,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-close-collapse-sidebar-btn .fi-icon,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-database-notifications-btn .fi-icon,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-item-btn > .fi-icon,
+html.dark[data-topbar-theme] .fi-topbar .fi-user-menu-trigger,
+html.dark[data-topbar-theme] .fi-topbar .fi-user-menu-trigger-text {
     color: var(--tb-icon) !important;
 }
 
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item-label,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item-label {
+html[data-topbar-theme] .fi-topbar .fi-topbar-item-label,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-item-label {
     color: var(--tb-text) !important;
 }
 
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item-btn:hover,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-sidebar-btn:hover,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-sidebar-btn:hover,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-collapse-sidebar-btn:hover,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-collapse-sidebar-btn:hover,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-database-notifications-btn:hover,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item-btn:hover,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-sidebar-btn:hover,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-sidebar-btn:hover,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-open-collapse-sidebar-btn:hover,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-close-collapse-sidebar-btn:hover,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-database-notifications-btn:hover {
+html[data-topbar-theme] .fi-topbar .fi-topbar-item-btn:hover,
+html[data-topbar-theme] .fi-topbar .fi-topbar-open-sidebar-btn:hover,
+html[data-topbar-theme] .fi-topbar .fi-topbar-close-sidebar-btn:hover,
+html[data-topbar-theme] .fi-topbar .fi-topbar-open-collapse-sidebar-btn:hover,
+html[data-topbar-theme] .fi-topbar .fi-topbar-close-collapse-sidebar-btn:hover,
+html[data-topbar-theme] .fi-topbar .fi-topbar-database-notifications-btn:hover,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-item-btn:hover,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-open-sidebar-btn:hover,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-close-sidebar-btn:hover,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-open-collapse-sidebar-btn:hover,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-close-collapse-sidebar-btn:hover,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-database-notifications-btn:hover {
     background-color: var(--tb-hover-bg) !important;
 }
 
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-btn,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-btn {
+html[data-topbar-theme] .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-btn,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-btn {
     background-color: var(--tb-active-bg) !important;
 }
 
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-label,
-html[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-btn > .fi-icon,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-label,
-html.dark[data-topbar-theme]:not([data-topbar-theme="default"]) .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-btn > .fi-icon {
+html[data-topbar-theme] .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-label,
+html[data-topbar-theme] .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-btn > .fi-icon,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-label,
+html.dark[data-topbar-theme] .fi-topbar .fi-topbar-item.fi-active .fi-topbar-item-btn > .fi-icon {
     color: var(--tb-active-text) !important;
 }
 
