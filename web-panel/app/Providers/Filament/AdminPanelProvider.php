@@ -33,6 +33,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName('Panel Lab Diskless')
             ->login()
+            ->spa()
             ->colors(['primary' => Color::Teal])
             ->maxContentWidth(Width::Full)
             ->renderHook(

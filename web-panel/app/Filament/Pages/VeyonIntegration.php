@@ -161,6 +161,7 @@ class VeyonIntegration extends Page
         $output = @shell_exec('sudo -n /usr/bin/veyon-cli networkobjects list 2>&1') ?? '';
         $computers = [];
         $currentLocation = 'Lab Komputer';
+        $ipsToProbe = [];
 
         foreach (explode("\n", $output) as $line) {
             $trimmed = trim($line);
@@ -176,14 +177,8 @@ class VeyonIntegration extends Page
                 $host = $m[2] ?? '';
                 $mac = !empty($m[3]) ? strtoupper($m[3]) : '-';
 
-                // Check connectivity to Veyon service (TCP 11100) with quick 0.15s probe
-                $isOnline = false;
                 if (!empty($host) && filter_var($host, FILTER_VALIDATE_IP)) {
-                    $fp = @fsockopen($host, 11100, $errno, $errstr, 0.15);
-                    if ($fp) {
-                        $isOnline = true;
-                        fclose($fp);
-                    }
+                    $ipsToProbe[$host] = true;
                 }
 
                 $computers[] = [
@@ -191,12 +186,93 @@ class VeyonIntegration extends Page
                     'location' => $currentLocation,
                     'host' => $host,
                     'mac' => $mac,
-                    'online' => $isOnline,
+                    'online' => false,
                 ];
             }
         }
 
+        if (!empty($ipsToProbe)) {
+            $onlineMap = $this->probeTcpPortsParallel(array_keys($ipsToProbe), 11100, 0.20);
+            foreach ($computers as &$computer) {
+                $host = $computer['host'];
+                if ($host !== '' && !empty($onlineMap[$host])) {
+                    $computer['online'] = true;
+                }
+            }
+            unset($computer);
+        }
+
         return $computers;
+    }
+
+    /**
+     * Probe TCP port across multiple IPs concurrently using non-blocking sockets.
+     *
+     * @param  array<int, string>  $ips
+     * @return array<string, bool>
+     */
+    private function probeTcpPortsParallel(array $ips, int $port = 11100, float $timeoutSec = 0.20): array
+    {
+        $results = array_fill_keys($ips, false);
+        $sockets = [];
+
+        foreach ($ips as $ip) {
+            $errno = 0;
+            $errstr = '';
+            $sock = @stream_socket_client(
+                "tcp://{$ip}:{$port}",
+                $errno,
+                $errstr,
+                0,
+                STREAM_CLIENT_ASYNC_CONNECT | STREAM_CLIENT_CONNECT
+            );
+            if (is_resource($sock)) {
+                stream_set_blocking($sock, false);
+                $sockets[(int) $sock] = ['sock' => $sock, 'ip' => $ip];
+            }
+        }
+
+        $deadline = microtime(true) + $timeoutSec;
+        while (!empty($sockets)) {
+            $remaining = $deadline - microtime(true);
+            if ($remaining <= 0) {
+                break;
+            }
+
+            $read = [];
+            $write = [];
+            $except = [];
+            foreach ($sockets as $entry) {
+                $write[] = $entry['sock'];
+                $except[] = $entry['sock'];
+            }
+
+            $sec = (int) floor($remaining);
+            $usec = (int) (($remaining - $sec) * 1_000_000);
+            $ready = @stream_select($read, $write, $except, $sec, $usec);
+            if ($ready === false || $ready === 0) {
+                break;
+            }
+
+            foreach (array_merge($write, $except) as $sock) {
+                $id = (int) $sock;
+                if (!isset($sockets[$id])) {
+                    continue;
+                }
+                $ip = $sockets[$id]['ip'];
+                if (@stream_socket_get_name($sock, true) !== false) {
+                    $results[$ip] = true;
+                }
+                @fclose($sock);
+                unset($sockets[$id]);
+            }
+        }
+
+        foreach ($sockets as $entry) {
+            @fclose($entry['sock']);
+        }
+
+        return $results;
     }
 
     public function syncComputers(): void

@@ -199,8 +199,8 @@ class LabOverview extends Dashboard
                     $reqs = [];
                     foreach ($ips as $ip => $_mac) {
                         $reqs[$ip] = $pool->as($ip)
-                            ->connectTimeout(0.4)
-                            ->timeout(0.9)
+                            ->connectTimeout(0.2)
+                            ->timeout(0.5)
                             ->get("http://{$ip}:9898/status");
                     }
                     return $reqs;
